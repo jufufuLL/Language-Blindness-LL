@@ -824,8 +824,54 @@ _CONFIGS = [
     #
     # Fine-tuning LLbot configs.
     #
-    # 新机器人 LLbot（20维双臂+头部，3路相机）LoRA 低显存微调配置。
+    # 新机器人 LLbot（20维双臂+头部，3路相机）全量微调配置（单卡 A800 80GB 跑，约 40GB 峰值）。
+    # 全量微调：不注入 LoRA，也不冻结参数（freeze_filter 保持默认的 nnx.Nothing）。
+    # 若单卡放不下（如 40GB 卡），再考虑 fsdp_devices=2/4 做参数分片。
     # 数据集需放在 openpi/datasets/<repo_id>（或 HF_LEROBOT_HOME）下。
+    TrainConfig(
+        name="pi05_llbot",
+        # 默认的 paligemma_variant="gemma_2b" / action_expert_variant="gemma_300m" 即全量微调。
+        model=pi0_config.Pi0Config(
+            pi05=True,
+            action_horizon=10,
+        ),
+        data=LeRobotLLbotDataConfig(
+            repo_id="bag1029",
+            base_config=DataConfig(prompt_from_task=True),
+            assets=AssetsConfig(asset_id="bag1029"),
+        ),
+        weight_loader=weight_loaders.CheckpointWeightLoader("gs://openpi-assets/checkpoints/pi05_base/params"),
+        # 全量微调推荐与 pi05 官方微调一致的较小学习率；decay_lr == peak_lr，warmup 之后是恒定 lr，
+        # 因此之后想「续训加步数」直接 --resume 并把 num_train_steps 调大即可，不必重跑学习率曲线。
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=1_000,
+            peak_lr=5e-5,
+            decay_steps=10_000,
+            decay_lr=5e-5,
+        ),
+        # bag1029：50 episodes / 16023 帧 / 单任务。单卡 batch_size=16 时约 1000 步 = 1 个 epoch，
+        # 10000 步 ≈ 10 个 epoch。全量微调在单任务小数据上 10 epoch 已偏多，
+        # 按保存的中间 ckpt 挑最优，过拟合就取早期 ckpt。
+        num_train_steps=10_000,
+        # 单卡 80GB：batch 16 时峰值约 40GB（参数6+梯度6+Adam12+EMA6+激活）；放不下就降到 8 并关 EMA。
+        batch_size=16,
+        fsdp_devices=1,  # 单卡训练；开 FSDP 需 ≥2 卡且改成 2/4
+        num_workers=4,  # 3 路视频解码，worker 太少会成为瓶颈；GPU 利用率上不去可加到 8
+        log_interval=50,
+        # 全量微调每份 checkpoint：params(12.5G) + Adam m/v(25G) + EMA 副本(12.5G)；
+        # 存盘时 orbax 会把这些数组**保留在主机内存**里写盘（异步线程持有，直到写完），
+        # 所以峰值 ≈ 进程常驻(~40G) + 待写数组(50G) ≈ 90G，正好撞穿 90G 的 cgroup 配额。
+        # 关掉 EMA 后待写数组降到 37.5G（峰值 ≈78G），此时可以保留每 1000 步存一次的粒度。
+        save_interval=1_000,
+        keep_period=2_000,  # 保留 2000/4000/6000/8000/10000 共 5 份
+        # 关 EMA 的原因：EMA 副本会让每次 checkpoint 多 12.5G 的待写数组 + 写盘 cache，
+        # 在 100G 内存配额下非常接近上限（实测 90G 时在 step1000 存盘后被 kill）。
+        # 若管理员提高 mem 配额，可改回 0.999。
+        ema_decay=None,
+    ),
+
+    # LoRA 低显存微调（单卡约 24–35GB）。与全量微调共用同一份数据/统计量，仅替换两处：
+    # 1) 两个 variant 换成 *_lora；2) freeze_filter 冻结主干、只训 LoRA 层。
     TrainConfig(
         name="pi05_llbot_lora",
         model=pi0_config.Pi0Config(
@@ -835,21 +881,34 @@ _CONFIGS = [
             action_expert_variant="gemma_300m_lora",
         ),
         data=LeRobotLLbotDataConfig(
-            repo_id="test_1012",
+            repo_id="bag1029",
             base_config=DataConfig(prompt_from_task=True),
-            assets=AssetsConfig(asset_id="test_1012"),
+            assets=AssetsConfig(asset_id="bag1029"),
         ),
         weight_loader=weight_loaders.CheckpointWeightLoader("gs://openpi-assets/checkpoints/pi05_base/params"),
-        num_train_steps=10_000,
-        batch_size=16,
+        # 与全量微调同样用 5e-5 恒定 lr；若 loss 早早走平，可把 peak_lr 提到 1e-4（LoRA 常吃更大 lr）。
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=1_000,
+            peak_lr=5e-5,
+            decay_steps=8_000,
+            decay_lr=5e-5,
+        ),
+        # batch_size=32（单卡）时约 500 步 = 1 个 epoch，8000 步 ≈ 16 个 epoch。
+        # 可训练参数少、过拟合慢，所以步数比全量微调多一些。
+        num_train_steps=8_000,
+        batch_size=32,
+        fsdp_devices=1,  # LoRA 单卡即可；真要 2 卡就跑 batch_size=64 + fsdp_devices=2
+        num_workers=4,  # 3 路视频解码，worker 太少会成为瓶颈
         log_interval=50,
-        save_interval=2500,
-        keep_period=2500,
+        save_interval=500,
+        keep_period=1_000,
+        # freeze_filter 必须和上面的 model config 一模一样。
         freeze_filter=pi0_config.Pi0Config(
             pi05=True,
             paligemma_variant="gemma_2b_lora",
             action_expert_variant="gemma_300m_lora",
         ).get_freeze_filter(),
+        # LoRA 关闭 EMA（openpi 官方 low-mem 微调也是 None）。
         ema_decay=None,
     ),
     #

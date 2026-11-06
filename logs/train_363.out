@@ -1,0 +1,42 @@
+Job: 363  Host: gn1
+Fri Oct 30 14:03:44 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 595.91.07              Driver Version: 595.91.07      CUDA Version: 13.2     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A800 80GB PCIe          On  |   00000000:3D:00.0 Off |                    0 |
+| N/A   29C    P0             49W /  300W |       0MiB /  81920MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+Step 0: grad_norm=5.8966, loss=0.5080, param_norm=1802.3865
+Step 50: grad_norm=2.4861, loss=0.3087, param_norm=1802.3864
+Step 100: grad_norm=1.2572, loss=0.1959, param_norm=1802.3867
+Step 150: grad_norm=0.9122, loss=0.0848, param_norm=1802.3873
+Step 200: grad_norm=0.9836, loss=0.1978, param_norm=1802.3881
+Step 250: grad_norm=0.6159, loss=0.0527, param_norm=1802.3898
+Step 300: grad_norm=0.5486, loss=0.0818, param_norm=1802.3928
+Step 350: grad_norm=0.4575, loss=0.0454, param_norm=1802.3978
+Step 400: grad_norm=0.5410, loss=0.0863, param_norm=1802.4053
+Step 450: grad_norm=0.5497, loss=0.0626, param_norm=1802.4142
+Step 500: grad_norm=0.3209, loss=0.0368, param_norm=1802.4259
+Step 550: grad_norm=0.4793, loss=0.0469, param_norm=1802.4399
+Step 600: grad_norm=0.4707, loss=0.0629, param_norm=1802.4606
+Step 650: grad_norm=0.3942, loss=0.0497, param_norm=1802.4829
+Step 700: grad_norm=0.3746, loss=0.0487, param_norm=1802.5072
+Step 750: grad_norm=0.4108, loss=0.0453, param_norm=1802.5399
+Step 800: grad_norm=0.3509, loss=0.0451, param_norm=1802.5787
+Step 850: grad_norm=0.9590, loss=0.1265, param_norm=1802.6174
+Step 900: grad_norm=0.2997, loss=0.0409, param_norm=1802.6591
+Step 950: grad_norm=0.4562, loss=0.0493, param_norm=1802.7089
+Step 1000: grad_norm=0.3997, loss=0.0575, param_norm=1802.7678

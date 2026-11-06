@@ -1,0 +1,213 @@
+16:56:50.704 [I] Running on: gn1                                                                  (466250:train.py:196)
+INFO:2026-10-30 16:56:52,303:jax._src.xla_bridge:925: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+16:56:52.303 [I] Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig' (466250:xla_bridge.py:925)
+INFO:2026-10-30 16:56:52,352:jax._src.xla_bridge:925: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+16:56:52.352 [I] Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory (466250:xla_bridge.py:925)
+16:56:56.634 [I] Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0xc4283492210> (466250:base_pytree_checkpoint_handler.py:334)
+16:56:56.635 [I] Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0xc4283492210> (466250:base_pytree_checkpoint_handler.py:334)
+16:56:56.635 [I] [thread=MainThread] Failed to get flag value for EXPERIMENTAL_ORBAX_USE_DISTRIBUTED_PROCESS_ID. (466250:multihost.py:390)
+16:56:56.636 [I] [process=0][thread=MainThread] CheckpointManager init: checkpointers=None, item_names=None, item_handlers={'assets': <openpi.training.checkpoints.CallbackHandler object at 0xc416d711bd0>, 'train_state': <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0xc416d7af110>, 'params': <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0xc416d5a3650>}, handler_registry=None (466250:checkpoint_manager.py:620)
+16:56:56.636 [I] Deferred registration for item: "assets". Adding handler `<openpi.training.checkpoints.CallbackHandler object at 0xc416d711bd0>` for item "assets" and save args `<class 'openpi.training.checkpoints.CallbackSave'>` and restore args `<class 'openpi.training.checkpoints.CallbackRestore'>` to `_handler_registry`. (466250:composite_checkpoint_handler.py:234)
+16:56:56.636 [I] Deferred registration for item: "train_state". Adding handler `<orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0xc416d7af110>` for item "train_state" and save args `<class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeSaveArgs'>` and restore args `<class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeRestoreArgs'>` to `_handler_registry`. (466250:composite_checkpoint_handler.py:234)
+16:56:56.636 [I] Deferred registration for item: "params". Adding handler `<orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0xc416d5a3650>` for item "params" and save args `<class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeSaveArgs'>` and restore args `<class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeRestoreArgs'>` to `_handler_registry`. (466250:composite_checkpoint_handler.py:234)
+16:56:56.636 [I] Deferred registration for item: "metrics". Adding handler `<orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonCheckpointHandler object at 0xc416d7e7d50>` for item "metrics" and save args `<class 'orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonSaveArgs'>` and restore args `<class 'orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonRestoreArgs'>` to `_handler_registry`. (466250:composite_checkpoint_handler.py:234)
+16:56:56.636 [I] Initialized registry DefaultCheckpointHandlerRegistry({('assets', <class 'openpi.training.checkpoints.CallbackSave'>): <openpi.training.checkpoints.CallbackHandler object at 0xc416d711bd0>, ('assets', <class 'openpi.training.checkpoints.CallbackRestore'>): <openpi.training.checkpoints.CallbackHandler object at 0xc416d711bd0>, ('train_state', <class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeSaveArgs'>): <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0xc416d7af110>, ('train_state', <class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeRestoreArgs'>): <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0xc416d7af110>, ('params', <class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeSaveArgs'>): <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0xc416d5a3650>, ('params', <class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeRestoreArgs'>): <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0xc416d5a3650>, ('metrics', <class 'orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonSaveArgs'>): <orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonCheckpointHandler object at 0xc416d7e7d50>, ('metrics', <class 'orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonRestoreArgs'>): <orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonCheckpointHandler object at 0xc416d7e7d50>}). (466250:composite_checkpoint_handler.py:502)
+16:56:56.637 [I] orbax-checkpoint version: 0.11.13                                                (466250:abstract_checkpointer.py:35)
+16:56:56.637 [I] [process=0][thread=MainThread] Using barrier_sync_fn: <function get_barrier_sync_fn.<locals>.<lambda> at 0xc415c09be20> timeout: 7200 secs and primary_host=0 for async checkpoint writes (466250:async_checkpointer.py:170)
+16:56:56.637 [I] Found 0 checkpoint steps in /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest (466250:checkpoint_manager.py:1701)
+16:56:56.638 [I] [process=0][thread=MainThread] CheckpointManager created,  primary_host=0, CheckpointManagerOptions=CheckpointManagerOptions(save_interval_steps=1, max_to_keep=1, keep_time_interval=None, keep_period=2000, should_keep_fn=None, best_fn=None, best_mode='max', keep_checkpoints_without_metrics=True, step_prefix=None, step_format_fixed_length=None, step_name_format=None, create=False, cleanup_tmp_directories=False, save_on_steps=frozenset(), single_host_load_and_broadcast=False, todelete_subdir=None, enable_background_delete=False, read_only=False, enable_async_checkpointing=True, async_options=AsyncOptions(timeout_secs=7200, barrier_sync_fn=None, post_finalization_callback=None, create_directories_asynchronously=True), multiprocessing_options=MultiprocessingOptions(primary_host=0, active_processes=None, barrier_sync_key_prefix=None), should_save_fn=None, file_options=FileOptions(path_permission_mode=None), save_root_metadata=True, temporary_path_class=None, save_decision_policy=None, prevent_write_metrics=False), root_directory=/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest: <orbax.checkpoint.checkpoint_manager.CheckpointManager object at 0xc416d7aed10> (466250:checkpoint_manager.py:801)
+16:56:56.836 [I] Loaded norm stats from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/assets/pi05_llbot/bag1029 (466250:config.py:197)
+16:56:56.838 [I] data_config: DataConfig(repo_id='bag1029', asset_id='bag1029', norm_stats={'state': NormStats(mean=array([ 0.20891666,  0.04189768,  0.07845383, -0.29006603, -1.63666785,
+        0.04279264,  0.01810983,  0.05199254,  0.0382798 , -0.40568575,
+       -0.22895572,  0.37017888, -1.57328987, -0.35554749,  0.02818105,
+        0.54063761, -0.00906047,  0.30283442,  0.        ,  0.        ]), std=array([0.01061994, 0.01483727, 0.01896807, 0.01358276, 0.01277021,
+       0.01647234, 0.02343423, 0.01094606, 0.21544962, 0.4174141 ,
+       0.16675667, 0.13809697, 0.18359441, 0.3364647 , 0.38340735,
+       0.56127322, 0.01285298, 0.36262539, 0.        , 0.        ]), q01=array([ 1.55385405e-01, -3.42950702e-02,  7.39224678e-02, -3.20185996e-01,
+       -1.63905592e+00,  2.10460414e-02, -1.11444345e-01, -1.19817304e-02,
+       -3.67255104e-01, -1.27447379e+00, -6.77803861e-01,  1.05519132e-01,
+       -1.88761234e+00, -1.05823987e+00, -7.75921470e-01, -1.99389313e-01,
+       -2.72994991e-02, -1.01166777e-03,  0.00000000e+00,  0.00000000e+00]), q99=array([ 2.42829332e-01,  1.10283974e-01,  1.74499203e-01, -2.10272809e-01,
+       -1.55007803e+00,  1.35122549e-01,  2.30828165e-02,  8.25889277e-02,
+        4.99966070e-01,  1.09072480e-01, -7.42555953e-02,  8.37657332e-01,
+       -1.02689306e+00,  6.65256581e-02,  7.19881871e-01,  1.42757790e+00,
+       -1.66415449e-06,  8.20929306e-01,  0.00000000e+00,  0.00000000e+00])), 'actions': NormStats(mean=array([ 1.46591708e-06,  3.99640203e-06, -3.90848345e-06, -9.86552323e-07,
+       -1.17416255e-06,  2.61074263e-07,  2.10808963e-07,  2.17599464e-07,
+       -9.19647755e-06, -3.88666485e-05,  2.48787983e-05, -8.49155003e-06,
+        1.73425360e-05,  8.65121037e-05,  3.74383162e-05, -3.14500139e-05,
+       -7.53095793e-03,  3.64499807e-01,  4.54240218e-02,  2.34760135e-01]), std=array([0.00231269, 0.00275552, 0.00333984, 0.00244746, 0.00239785,
+       0.00308495, 0.00495633, 0.00227892, 0.0466742 , 0.0710674 ,
+       0.03503501, 0.04873064, 0.05071186, 0.06747068, 0.07258489,
+       0.10366159, 0.0121993 , 0.47289976, 0.16484681, 0.05936268]), q01=array([-0.00616175, -0.0062659 , -0.00309037, -0.00391565, -0.00440373,
+       -0.00333459, -0.0088125 , -0.00554575, -0.13768224, -0.18930255,
+       -0.10238526, -0.15012414, -0.14970527, -0.21455215, -0.18894796,
+       -0.32609037, -0.0272995 , -0.00048755, -0.26468019,  0.        ]), q99=array([ 5.52598672e-03,  5.15480547e-03,  5.64103262e-03,  5.81769736e-03,
+        6.13301353e-03,  5.95230538e-03,  5.28723914e-03,  3.77768708e-03,
+        1.09832551e-01,  2.05170966e-01,  1.15550313e-01,  1.34545072e-01,
+        1.27916826e-01,  2.11988354e-01,  2.52551922e-01,  2.92390855e-01,
+       -1.66415449e-06,  9.99799822e-01,  4.46588768e-01,  2.49950000e-01]))}, repack_transforms=Group(inputs=[RepackTransform(structure={'images': {'stereo_left_eye': 'observation.images.stereo_left_eye', 'stereo_right_eye': 'observation.images.stereo_right_eye', 'right_hand': 'observation.images.right_hand'}, 'state': 'observation.state', 'actions': 'action', 'prompt': 'prompt'})], outputs=()), data_transforms=Group(inputs=(LLbotInputs(), DeltaActions(mask=(True, True, True, True, True, True, True, True, True, True, True, True, True, True, True, True, False, False, True, True))), outputs=(AbsoluteActions(mask=(True, True, True, True, True, True, True, True, True, True, True, True, True, True, True, True, False, False, True, True)), LLbotOutputs())), model_transforms=Group(inputs=[InjectDefaultPrompt(prompt=None), ResizeImages(height=224, width=224), TokenizePrompt(tokenizer=<openpi.models.tokenizer.PaligemmaTokenizer object at 0xc42a2d00710>, discrete_state_input=True), PadStatesAndActions(model_action_dim=32)], outputs=()), use_quantile_norm=True, action_sequence_keys=('action',), prompt_from_task=True, rlds_data_dir=None, action_space=None, datasets=()) (466250:data_loader.py:253)
+16:56:56.838 [I] Loading local dataset: /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/datasets/bag1029 (466250:data_loader.py:145)
+16:56:59.170 [I] local_batch_size: 16                                                             (466250:data_loader.py:334)
+16:57:34.377 [I] Initialized data loader:
+[0].images['base_0_rgb']: (16, 224, 224, 3)@float32
+[0].images['left_wrist_0_rgb']: (16, 224, 224, 3)@float32
+[0].images['right_wrist_0_rgb']: (16, 224, 224, 3)@float32
+[0].image_masks['base_0_rgb']: (16,)@bool
+[0].image_masks['left_wrist_0_rgb']: (16,)@bool
+[0].image_masks['right_wrist_0_rgb']: (16,)@bool
+[0].state: (16, 32)@float32
+[0].tokenized_prompt: (16, 200)@int32
+[0].tokenized_prompt_mask: (16, 200)@bool
+[1]: (16, 10, 32)@float32 (466250:train.py:227)
+16:57:35.514 [I] Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0xc4283492210> (466250:base_pytree_checkpoint_handler.py:334)
+16:57:35.827 [I] Restoring checkpoint from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/models/openpi-assets/checkpoints/pi05_base/params. (466250:checkpointer.py:298)
+16:57:47.212 [I] [process=0] /jax/checkpoint/read/bytes_per_sec: 1.1 GiB/s (total bytes: 12.5 GiB) (time elapsed: 11 seconds) (per-host) (466250:base_pytree_checkpoint_handler.py:114)
+16:57:47.212 [I] Finished restoring checkpoint in 11.39 seconds from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/models/openpi-assets/checkpoints/pi05_base/params. (466250:checkpointer.py:309)
+2026-10-30 16:57:47.516967: W external/xla/xla/hlo/transforms/simplifiers/hlo_rematerialization.cc:3021] Can't reduce memory use below 24.05GiB (25825883047 bytes) by rematerialization; only reduced to 49.97GiB (53654945276 bytes), down from 49.97GiB (53654945276 bytes) originally
+16:57:51.358 [I] Initialized train state:
+['PaliGemma']['img']['Transformer']['encoder_norm']['bias'].value: (1152,)@float32
+['PaliGemma']['img']['Transformer']['encoder_norm']['scale'].value: (1152,)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['LayerNorm_0']['bias'].value: (27, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['LayerNorm_0']['scale'].value: (27, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['LayerNorm_1']['bias'].value: (27, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['LayerNorm_1']['scale'].value: (27, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MlpBlock_0']['Dense_0']['bias'].value: (27, 4304)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MlpBlock_0']['Dense_0']['kernel'].value: (27, 1152, 4304)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MlpBlock_0']['Dense_1']['bias'].value: (27, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MlpBlock_0']['Dense_1']['kernel'].value: (27, 4304, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['key']['bias'].value: (27, 16, 72)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['key']['kernel'].value: (27, 1152, 16, 72)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['out']['bias'].value: (27, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['out']['kernel'].value: (27, 16, 72, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['query']['bias'].value: (27, 16, 72)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['query']['kernel'].value: (27, 1152, 16, 72)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['value']['bias'].value: (27, 16, 72)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['value']['kernel'].value: (27, 1152, 16, 72)@float32
+['PaliGemma']['img']['embedding']['bias'].value: (1152,)@float32
+['PaliGemma']['img']['embedding']['kernel'].value: (14, 14, 3, 1152)@float32
+['PaliGemma']['img']['head']['bias'].value: (2048,)@float32
+['PaliGemma']['img']['head']['kernel'].value: (1152, 2048)@float32
+['PaliGemma']['img']['pos_embedding'].value: (1, 256, 1152)@float32
+['PaliGemma']['llm']['embedder']['input_embedding'].value: (257152, 2048)@float32
+['PaliGemma']['llm']['final_norm']['scale'].value: (2048,)@float32
+['PaliGemma']['llm']['final_norm_1']['Dense_0']['bias'].value: (3072,)@float32
+['PaliGemma']['llm']['final_norm_1']['Dense_0']['kernel'].value: (1024, 3072)@float32
+['PaliGemma']['llm']['layers']['attn']['attn_vec_einsum']['w'].value: (18, 8, 256, 2048)@float32
+['PaliGemma']['llm']['layers']['attn']['attn_vec_einsum_1']['w'].value: (18, 8, 256, 1024)@float32
+['PaliGemma']['llm']['layers']['attn']['kv_einsum']['w'].value: (18, 2, 1, 2048, 256)@float32
+['PaliGemma']['llm']['layers']['attn']['kv_einsum_1']['w'].value: (18, 2, 1, 1024, 256)@float32
+['PaliGemma']['llm']['layers']['attn']['q_einsum']['w'].value: (18, 8, 2048, 256)@float32
+['PaliGemma']['llm']['layers']['attn']['q_einsum_1']['w'].value: (18, 8, 1024, 256)@float32
+['PaliGemma']['llm']['layers']['mlp']['gating_einsum'].value: (18, 2, 2048, 16384)@float32
+['PaliGemma']['llm']['layers']['mlp']['linear'].value: (18, 16384, 2048)@float32
+['PaliGemma']['llm']['layers']['mlp_1']['gating_einsum'].value: (18, 2, 1024, 4096)@float32
+['PaliGemma']['llm']['layers']['mlp_1']['linear'].value: (18, 4096, 1024)@float32
+['PaliGemma']['llm']['layers']['pre_attention_norm']['scale'].value: (18, 2048)@float32
+['PaliGemma']['llm']['layers']['pre_attention_norm_1']['Dense_0']['bias'].value: (18, 3072)@float32
+['PaliGemma']['llm']['layers']['pre_attention_norm_1']['Dense_0']['kernel'].value: (18, 1024, 3072)@float32
+['PaliGemma']['llm']['layers']['pre_ffw_norm']['scale'].value: (18, 2048)@float32
+['PaliGemma']['llm']['layers']['pre_ffw_norm_1']['Dense_0']['bias'].value: (18, 3072)@float32
+['PaliGemma']['llm']['layers']['pre_ffw_norm_1']['Dense_0']['kernel'].value: (18, 1024, 3072)@float32
+['action_in_proj']['bias'].value: (1024,)@float32
+['action_in_proj']['kernel'].value: (32, 1024)@float32
+['action_out_proj']['bias'].value: (32,)@float32
+['action_out_proj']['kernel'].value: (1024, 32)@float32
+['time_mlp_in']['bias'].value: (1024,)@float32
+['time_mlp_in']['kernel'].value: (1024, 1024)@float32
+['time_mlp_out']['bias'].value: (1024,)@float32
+['time_mlp_out']['kernel'].value: (1024, 1024)@float32 (466250:train.py:238)
+16:57:51.367 [I] Progress on: -/60 rate:- remaining:? elapsed:00:00 postfix:-                     (466250:tqdm_logging.py:145)
+16:58:04.851 [I] Progress on: -/60 rate:- remaining:? elapsed:00:13 postfix:-                     (466250:tqdm_logging.py:145)
+16:58:15.057 [I] Progress on: 7.00it/60.0it rate:2.4s/it remaining:02:04 elapsed:00:23 postfix:-  (466250:tqdm_logging.py:145)
+16:58:25.188 [I] Progress on: 12.0it/60.0it rate:2.1s/it remaining:01:39 elapsed:00:33 postfix:-  (466250:tqdm_logging.py:145)
+16:58:35.343 [I] Progress on: 17.0it/60.0it rate:2.0s/it remaining:01:27 elapsed:00:43 postfix:-  (466250:tqdm_logging.py:145)
+16:58:45.563 [I] Progress on: 22.0it/60.0it rate:2.0s/it remaining:01:17 elapsed:00:54 postfix:-  (466250:tqdm_logging.py:145)
+16:58:55.765 [I] Progress on: 27.0it/60.0it rate:2.0s/it remaining:01:07 elapsed:01:04 postfix:-  (466250:tqdm_logging.py:145)
+16:59:06.034 [I] Progress on: 32.0it/60.0it rate:2.1s/it remaining:00:57 elapsed:01:14 postfix:-  (466250:tqdm_logging.py:145)
+16:59:16.306 [I] Progress on: 37.0it/60.0it rate:2.1s/it remaining:00:47 elapsed:01:24 postfix:-  (466250:tqdm_logging.py:145)
+16:59:26.623 [I] Progress on: 42.0it/60.0it rate:2.1s/it remaining:00:37 elapsed:01:35 postfix:-  (466250:tqdm_logging.py:145)
+16:59:36.919 [I] Progress on: 47.0it/60.0it rate:2.1s/it remaining:00:26 elapsed:01:45 postfix:-  (466250:tqdm_logging.py:145)
+16:59:47.152 [I] Progress on: 50.0it/60.0it rate:2.1s/it remaining:00:20 elapsed:01:55 postfix:-  (466250:tqdm_logging.py:145)
+16:59:47.198 [I] [process=0][thread=MainThread][wait_until_finished] No Save Finalize thread to wait for. Returning. (466250:checkpoint_manager.py:1987)
+16:59:47.198 [I] [process=0] Saving checkpoint at step 50                                         (466250:checkpoint_manager.py:1408)
+16:59:47.199 [I] [process=0] Started async saving checkpoint to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50. (466250:async_checkpointer.py:439)
+16:59:47.201 [I] Using ThreadSafeKeyValueSignalingClient                                          (466250:signaling_client.py:332)
+16:59:47.211 [I] Creating tmp directory /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0 (466250:atomicity.py:144)
+16:59:47.217 [I] Creating tmp directory /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/assets.orbax-checkpoint-tmp-1 (466250:atomicity.py:144)
+16:59:47.217 [I] Creating tmp directory /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/params.orbax-checkpoint-tmp-2 (466250:atomicity.py:144)
+16:59:47.217 [I] Creating tmp directory /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/train_state.orbax-checkpoint-tmp-3 (466250:atomicity.py:144)
+16:59:47.218 [I] Wrote Metadata={'item_handlers': None, 'metrics': {}, 'performance_metrics': {}, 'init_timestamp_nsecs': 1793350787213954004, 'commit_timestamp_nsecs': None, 'custom_metadata': {}}, json={"item_handlers": null, "metrics": {}, "performance_metrics": {}, "init_timestamp_nsecs": 1793350787213954004, "commit_timestamp_nsecs": null, "custom_metadata": {}} to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/_CHECKPOINT_METADATA (466250:checkpoint.py:186)
+16:59:47.306 [I] Transferring arrays to host memory with options: use_replica_parallel=True, enable_pinned_host_transfer=False (466250:replica_slices.py:341)
+16:59:54.862 [I] Transferring arrays to host memory with options: use_replica_parallel=True, enable_pinned_host_transfer=False (466250:replica_slices.py:341)
+16:59:54.872 [I] Array name: 'params.PaliGemma.llm.layers.mlp.gating_einsum.value', global shape: (18, 2, 2048, 16384), write shape: (18, 2, 2048, 16384), chosen chunk shape: (18, 2, 2048, 4096) (466250:tensorstore_utils.py:408)
+16:59:54.872 [I] Array name: 'params.PaliGemma.llm.layers.mlp.linear.value', global shape: (18, 16384, 2048), write shape: (18, 16384, 2048), chosen chunk shape: (18, 8192, 2048) (466250:tensorstore_utils.py:408)
+16:59:54.985 [I] [process=0][thread=array_type_handler] Wrote 51 array_metadata.ArrayMetadata to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/params.orbax-checkpoint-tmp-2/array_metadatas/process_0 (466250:array_metadata_store.py:198)
+17:00:42.403 [I] [process=0] /jax/checkpoint/write/blocking_bytes_per_sec: 231.7 MiB/s (total bytes: 12.5 GiB) (time elapsed: 55 seconds) (per-host) (466250:base_pytree_checkpoint_handler.py:114)
+17:00:42.406 [I] Array name: 'params.PaliGemma.llm.layers.mlp.gating_einsum.value', global shape: (18, 2, 2048, 16384), write shape: (18, 2, 2048, 16384), chosen chunk shape: (18, 2, 2048, 4096) (466250:tensorstore_utils.py:408)
+17:00:42.408 [I] Array name: 'params.PaliGemma.llm.layers.mlp.linear.value', global shape: (18, 16384, 2048), write shape: (18, 16384, 2048), chosen chunk shape: (18, 8192, 2048) (466250:tensorstore_utils.py:408)
+17:00:42.409 [I] Array name: 'opt_state.1.0.mu.PaliGemma.llm.layers.mlp.gating_einsum.value', global shape: (18, 2, 2048, 16384), write shape: (18, 2, 2048, 16384), chosen chunk shape: (18, 2, 2048, 4096) (466250:tensorstore_utils.py:408)
+17:00:42.409 [I] Array name: 'opt_state.1.0.mu.PaliGemma.llm.layers.mlp.linear.value', global shape: (18, 16384, 2048), write shape: (18, 16384, 2048), chosen chunk shape: (18, 8192, 2048) (466250:tensorstore_utils.py:408)
+17:00:42.411 [I] Array name: 'opt_state.1.0.nu.PaliGemma.llm.layers.mlp.gating_einsum.value', global shape: (18, 2, 2048, 16384), write shape: (18, 2, 2048, 16384), chosen chunk shape: (18, 2, 2048, 4096) (466250:tensorstore_utils.py:408)
+17:00:42.411 [I] Array name: 'opt_state.1.0.nu.PaliGemma.llm.layers.mlp.linear.value', global shape: (18, 16384, 2048), write shape: (18, 16384, 2048), chosen chunk shape: (18, 8192, 2048) (466250:tensorstore_utils.py:408)
+17:00:42.422 [I] [process=0] /jax/checkpoint/write/blocking_bytes_per_sec: 695.1 MiB/s (total bytes: 37.5 GiB) (time elapsed: 55 seconds) (per-host) (466250:base_pytree_checkpoint_handler.py:114)
+17:00:42.434 [I] [process=0][thread=async_save] Background save thread started.                   (466250:async_checkpointer.py:77)
+17:00:42.435 [I] Finished blocking save in 55.24 seconds. Continuing to save asynchronously to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50. (466250:async_checkpointer.py:548)
+17:00:42.436 [I] [process=0][thread=MainThread][step=50] Starting CheckpointManager Save Finalize thread=save_finalize (466250:checkpoint_manager.py:1453)
+17:00:42.436 [I] [process=0][thread=save_finalize] Waiting for background save thread=async_save. (466250:async_checkpointer.py:258)
+17:00:42.447 [I] {'step': 50, 'event_type': 'save', 'directory': '/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest', 'reached_preemption': False, 'preemption_received_at': None, 'synchronous': False, 'wait_for_prev_start_time': 1793350787.1984086, 'wait_for_prev_duration_secs': 0.00015544891357421875, 'checkpointer_blocking_start_time': 1793350787.1990075, 'checkpointer_blocking_duration_secs': 55.237444162368774, 'get_old_steps_start_time': 1793350842.4365094, 'get_old_steps_duration_secs': 1.1682510375976562e-05, 'checkpoint_manager_blocking_start_time': 1793350787.198119, 'checkpoint_manager_blocking_duration_secs': 55.249533891677856} (466250:standard_logger.py:34)
+17:00:42.448 [I] Progress on: 51.0it/60.0it rate:19.2s/it remaining:02:53 elapsed:02:51 postfix:- (466250:tqdm_logging.py:145)
+17:00:42.555 [I] [process=0] /jax/checkpoint/write/bytes_per_sec: 231.1 MiB/s (total bytes: 12.5 GiB) (time elapsed: 55 seconds) (per-host) (466250:base_pytree_checkpoint_handler.py:114)
+17:00:42.711 [I] [process=0][thread=array_type_handler] Wrote 156 array_metadata.ArrayMetadata to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/train_state.orbax-checkpoint-tmp-3/array_metadatas/process_0 (466250:array_metadata_store.py:198)
+17:01:03.906 [I] Progress on: 55.0it/60.0it rate:10.1s/it remaining:00:50 elapsed:03:12 postfix:- (466250:tqdm_logging.py:145)
+17:01:17.469 [I] [process=0][thread=MainThread][step=50][wait_until_finished] Waiting for Save Finalize thread (save_finalize) to complete. (466250:checkpoint_manager.py:1998)
+17:01:34.377 [I] [process=0] /jax/checkpoint/write/bytes_per_sec: 358.1 MiB/s (total bytes: 37.5 GiB) (time elapsed: a minute) (per-host) (466250:base_pytree_checkpoint_handler.py:114)
+17:01:34.377 [I] [process=0][thread=async_save] 5 Handler Commit operations completed.            (466250:async_checkpointer.py:87)
+17:01:34.393 [I] Read Metadata={'item_handlers': None, 'metrics': {}, 'performance_metrics': {}, 'init_timestamp_nsecs': 1793350787213954004, 'commit_timestamp_nsecs': None, 'custom_metadata': {}} from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/_CHECKPOINT_METADATA (466250:checkpoint.py:226)
+17:01:34.397 [I] Renaming /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/assets.orbax-checkpoint-tmp-1 to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/assets (466250:atomicity.py:289)
+17:01:34.424 [I] Updated Metadata={'item_handlers': {'assets': 'openpi.training.checkpoints.CallbackHandler', 'params': 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler', 'train_state': 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler'}, 'metrics': {}, 'performance_metrics': {}, 'init_timestamp_nsecs': 1793350787213954004, 'commit_timestamp_nsecs': None, 'custom_metadata': {}} to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/_CHECKPOINT_METADATA (466250:checkpoint.py:245)
+17:01:34.426 [I] [process=0][thread=async_save] Skipped cross-host ArrayMetadata validation because only one process is found: process_index=0. (466250:array_metadata_store.py:362)
+17:01:34.499 [I] Renaming /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/train_state.orbax-checkpoint-tmp-3 to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/train_state (466250:atomicity.py:289)
+17:01:34.534 [I] [process=0][thread=async_save] Skipped cross-host ArrayMetadata validation because only one process is found: process_index=0. (466250:array_metadata_store.py:362)
+17:01:34.726 [I] Renaming /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/params.orbax-checkpoint-tmp-2 to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0/params (466250:atomicity.py:289)
+17:01:34.728 [I] Renaming /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50.orbax-checkpoint-tmp-0 to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50 (466250:atomicity.py:289)
+17:01:34.745 [I] [process=0][thread=async_save] Finished saving checkpoint (finalized tmp dir) to `/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50`. (466250:atomicity.py:573)
+17:01:34.746 [I] Finished asynchronous save (blocking + background) in 107.55 seconds to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/50 (466250:async_checkpointer.py:412)
+17:01:34.746 [I] [process=0][thread=async_save] Background save thread done.                      (466250:async_checkpointer.py:143)
+17:01:34.747 [I] [process=0][thread=save_finalize] Done with waiting for background save thread=async_save. (466250:async_checkpointer.py:266)
+17:01:34.747 [I] [process=0][thread=save_finalize] No errors found in background save thread=async_save. (466250:async_checkpointer.py:276)
+17:01:34.748 [I] [process=0][thread=save_finalize][step=50] CheckpointManager Save Finalize is syncing with other hosts... (466250:checkpoint_manager.py:2095)
+17:01:34.748 [I] [process=0][thread=save_finalize][step=50] CheckpointManager Save Finalize is done on all hosts. (466250:checkpoint_manager.py:2110)
+17:01:34.748 [I] [process=0][thread=MainThread][step=50][wait_until_finished] Done waiting for Save Finalize thread (save_finalize) running at step=50. (466250:checkpoint_manager.py:2010)
+17:01:34.751 [I] [process=0] Saving checkpoint at step 59                                         (466250:checkpoint_manager.py:1408)
+17:01:34.753 [I] [process=0] Started async saving checkpoint to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/59. (466250:async_checkpointer.py:439)
+17:01:34.771 [I] Creating tmp directory /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/59.orbax-checkpoint-tmp-4 (466250:atomicity.py:144)
+17:01:34.794 [I] Transferring arrays to host memory with options: use_replica_parallel=True, enable_pinned_host_transfer=False (466250:replica_slices.py:341)
+17:01:34.841 [I] Creating tmp directory /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/59.orbax-checkpoint-tmp-4/assets.orbax-checkpoint-tmp-5 (466250:atomicity.py:144)
+17:01:34.841 [I] Creating tmp directory /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/59.orbax-checkpoint-tmp-4/params.orbax-checkpoint-tmp-6 (466250:atomicity.py:144)
+17:01:34.842 [I] Creating tmp directory /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/59.orbax-checkpoint-tmp-4/train_state.orbax-checkpoint-tmp-7 (466250:atomicity.py:144)
+17:01:42.238 [I] Transferring arrays to host memory with options: use_replica_parallel=True, enable_pinned_host_transfer=False (466250:replica_slices.py:341)
+17:01:42.248 [I] Array name: 'params.PaliGemma.llm.layers.mlp.gating_einsum.value', global shape: (18, 2, 2048, 16384), write shape: (18, 2, 2048, 16384), chosen chunk shape: (18, 2, 2048, 4096) (466250:tensorstore_utils.py:408)
+17:01:42.249 [I] Array name: 'params.PaliGemma.llm.layers.mlp.linear.value', global shape: (18, 16384, 2048), write shape: (18, 16384, 2048), chosen chunk shape: (18, 8192, 2048) (466250:tensorstore_utils.py:408)
+17:01:42.343 [I] [process=0][thread=array_type_handler] Wrote 51 array_metadata.ArrayMetadata to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/59.orbax-checkpoint-tmp-4/params.orbax-checkpoint-tmp-6/array_metadatas/process_0 (466250:array_metadata_store.py:198)
+17:02:47.126 [I] [process=0] /jax/checkpoint/write/blocking_bytes_per_sec: 176.8 MiB/s (total bytes: 12.5 GiB) (time elapsed: a minute) (per-host) (466250:base_pytree_checkpoint_handler.py:114)
+17:02:47.132 [I] Array name: 'params.PaliGemma.llm.layers.mlp.gating_einsum.value', global shape: (18, 2, 2048, 16384), write shape: (18, 2, 2048, 16384), chosen chunk shape: (18, 2, 2048, 4096) (466250:tensorstore_utils.py:408)
+17:02:47.135 [I] Array name: 'params.PaliGemma.llm.layers.mlp.linear.value', global shape: (18, 16384, 2048), write shape: (18, 16384, 2048), chosen chunk shape: (18, 8192, 2048) (466250:tensorstore_utils.py:408)
+17:02:47.141 [I] [process=0] /jax/checkpoint/write/blocking_bytes_per_sec: 530.3 MiB/s (total bytes: 37.5 GiB) (time elapsed: a minute) (per-host) (466250:base_pytree_checkpoint_handler.py:114)
+17:02:47.149 [I] Array name: 'opt_state.1.0.mu.PaliGemma.llm.layers.mlp.gating_einsum.value', global shape: (18, 2, 2048, 16384), write shape: (18, 2, 2048, 16384), chosen chunk shape: (18, 2, 2048, 4096) (466250:tensorstore_utils.py:408)
+17:02:47.149 [I] Array name: 'opt_state.1.0.mu.PaliGemma.llm.layers.mlp.linear.value', global shape: (18, 16384, 2048), write shape: (18, 16384, 2048), chosen chunk shape: (18, 8192, 2048) (466250:tensorstore_utils.py:408)
+17:02:47.153 [I] Array name: 'opt_state.1.0.nu.PaliGemma.llm.layers.mlp.gating_einsum.value', global shape: (18, 2, 2048, 16384), write shape: (18, 2, 2048, 16384), chosen chunk shape: (18, 2, 2048, 4096) (466250:tensorstore_utils.py:408)
+17:02:47.153 [I] Array name: 'opt_state.1.0.nu.PaliGemma.llm.layers.mlp.linear.value', global shape: (18, 16384, 2048), write shape: (18, 16384, 2048), chosen chunk shape: (18, 8192, 2048) (466250:tensorstore_utils.py:408)
+17:02:47.193 [I] [process=0][thread=async_save] Background save thread started.                   (466250:async_checkpointer.py:77)
+17:02:47.194 [I] Finished blocking save in 72.44 seconds. Continuing to save asynchronously to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/59. (466250:async_checkpointer.py:548)
+17:02:47.197 [I] Deleting Checkpoint[step=50 | time=2026-10-30 09:00:42.436477+00:00]: (Reason: old checkpoint). (466250:checkpoint_manager.py:1963)
+17:02:47.198 [I] [process=0][thread=MainThread][step=59] Starting CheckpointManager Save Finalize thread=save_finalize (466250:checkpoint_manager.py:1453)
+17:02:47.199 [I] [process=0][thread=save_finalize] Waiting for background save thread=async_save. (466250:async_checkpointer.py:258)
+17:02:47.201 [I] {'step': 59, 'event_type': 'save', 'directory': '/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest', 'reached_preemption': False, 'preemption_received_at': None, 'synchronous': False, 'wait_for_prev_start_time': 1793350877.4684217, 'wait_for_prev_duration_secs': 17.280320167541504, 'checkpointer_blocking_start_time': 1793350894.751746, 'checkpointer_blocking_duration_secs': 72.4436445236206, 'get_old_steps_start_time': 1793350967.1961403, 'get_old_steps_duration_secs': 0.0016589164733886719, 'checkpoint_manager_blocking_start_time': 1793350877.4604402, 'checkpoint_manager_blocking_duration_secs': 89.74082326889038} (466250:standard_logger.py:34)
+17:02:47.204 [I] Progress on: 60.0it/60.0it rate:31.5s/it remaining:00:00 elapsed:04:55 postfix:- (466250:tqdm_logging.py:145)
+17:02:47.204 [I] Progress on: 60.0it/60.0it rate:31.5s/it remaining:00:00 elapsed:04:55 postfix:- (466250:tqdm_logging.py:145)
+17:02:47.204 [I] Waiting for checkpoint manager to finish                                         (466250:train.py:275)
+17:02:47.204 [I] [process=0][thread=MainThread][step=59][wait_until_finished] Waiting for Save Finalize thread (save_finalize) to complete. (466250:checkpoint_manager.py:1998)
+17:02:47.435 [I] [process=0][thread=array_type_handler] Wrote 156 array_metadata.ArrayMetadata to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot/memtest/59.orbax-checkpoint-tmp-4/train_state.orbax-checkpoint-tmp-7/array_metadatas/process_0 (466250:array_metadata_store.py:198)
+17:02:47.436 [I] [process=0] /jax/checkpoint/write/bytes_per_sec: 176.0 MiB/s (total bytes: 12.5 GiB) (time elapsed: a minute) (per-host) (466250:base_pytree_checkpoint_handler.py:114)
+Killed
+[2026-10-30T17:03:03.122] error: Detected 1 oom_kill event in StepId=369.batch. Some of the step tasks have been OOM Killed.
