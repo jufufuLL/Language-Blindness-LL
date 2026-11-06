@@ -881,27 +881,27 @@ _CONFIGS = [
             action_expert_variant="gemma_300m_lora",
         ),
         data=LeRobotLLbotDataConfig(
-            repo_id="bag1029",
+            repo_id="bag1029_47",
             base_config=DataConfig(prompt_from_task=True),
-            assets=AssetsConfig(asset_id="bag1029"),
+            assets=AssetsConfig(asset_id="bag1029_47"),
         ),
         weight_loader=weight_loaders.CheckpointWeightLoader("gs://openpi-assets/checkpoints/pi05_base/params"),
         # 与全量微调同样用 5e-5 恒定 lr；若 loss 早早走平，可把 peak_lr 提到 1e-4（LoRA 常吃更大 lr）。
         lr_schedule=_optimizer.CosineDecaySchedule(
             warmup_steps=1_000,
             peak_lr=5e-5,
-            decay_steps=8_000,
+            decay_steps=20_000,
             decay_lr=5e-5,
         ),
         # batch_size=32（单卡）时约 500 步 = 1 个 epoch，8000 步 ≈ 16 个 epoch。
         # 可训练参数少、过拟合慢，所以步数比全量微调多一些。
-        num_train_steps=8_000,
+        num_train_steps=20_000,
         batch_size=32,
         fsdp_devices=1,  # LoRA 单卡即可；真要 2 卡就跑 batch_size=64 + fsdp_devices=2
         num_workers=4,  # 3 路视频解码，worker 太少会成为瓶颈
         log_interval=50,
-        save_interval=500,
-        keep_period=1_000,
+        save_interval=2_500,
+        keep_period=2_500,
         # freeze_filter 必须和上面的 model config 一模一样。
         freeze_filter=pi0_config.Pi0Config(
             pi05=True,

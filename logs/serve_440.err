@@ -1,0 +1,31 @@
+INFO:root:Loading model...
+INFO:2026-11-03 18:01:38,877:jax._src.xla_bridge:925: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:jax._src.xla_bridge:Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-11-03 18:01:38,878:jax._src.xla_bridge:925: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:jax._src.xla_bridge:Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:absl:orbax-checkpoint version: 0.11.13
+INFO:absl:Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x9f0b87163d0>
+INFO:absl:Restoring checkpoint from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029/7999/params.
+INFO:absl:[thread=MainThread] Failed to get flag value for EXPERIMENTAL_ORBAX_USE_DISTRIBUTED_PROCESS_ID.
+INFO:absl:[process=0] /jax/checkpoint/read/bytes_per_sec: 1.5 GiB/s (total bytes: 6.3 GiB) (time elapsed: 4 seconds) (per-host)
+INFO:absl:Finished restoring checkpoint in 4.35 seconds from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029/7999/params.
+INFO:root:Loaded norm stats from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/assets/pi05_llbot_lora/bag1029
+INFO:root:Loaded norm stats from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029/7999/assets/bag1029
+INFO:root:Creating server (host: gn1, ip: 192.168.10.4)
+INFO:websockets.server:server listening on 0.0.0.0:5927
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 43880) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 43880) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 49206) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 49206) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 54378) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 54378) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 45022) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 45022) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 57140) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 57140) closed
+[2026-11-03T20:43:16.720] error: *** JOB 440 ON gn1 CANCELLED AT 2026-11-03T20:43:16 DUE to SIGNAL Terminated ***

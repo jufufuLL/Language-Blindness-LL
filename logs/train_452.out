@@ -1,0 +1,101 @@
+Job: 452  Host: gn1
+Tue Nov  3 21:32:21 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 595.91.07              Driver Version: 595.91.07      CUDA Version: 13.2     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A800 80GB PCIe          On  |   00000000:3D:00.0 Off |                    0 |
+| N/A   34C    P0             50W /  300W |       0MiB /  81920MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+Step 8000: grad_norm=0.0679, loss=0.0064, param_norm=1805.5403
+Step 8050: grad_norm=0.1347, loss=0.0132, param_norm=1805.5460
+Step 8100: grad_norm=0.2346, loss=0.0156, param_norm=1805.5575
+Step 8150: grad_norm=0.0997, loss=0.0099, param_norm=1805.5695
+Step 8200: grad_norm=0.1065, loss=0.0113, param_norm=1805.5801
+Step 8250: grad_norm=0.1170, loss=0.0109, param_norm=1805.5913
+Step 8300: grad_norm=0.1102, loss=0.0116, param_norm=1805.6029
+Step 8350: grad_norm=0.1040, loss=0.0115, param_norm=1805.6150
+Step 8400: grad_norm=0.1053, loss=0.0110, param_norm=1805.6267
+Step 8450: grad_norm=0.1693, loss=0.0163, param_norm=1805.6389
+Step 8500: grad_norm=0.1157, loss=0.0117, param_norm=1805.6495
+Step 8550: grad_norm=0.1136, loss=0.0116, param_norm=1805.6614
+Step 8600: grad_norm=0.1021, loss=0.0108, param_norm=1805.6730
+Step 8650: grad_norm=0.1177, loss=0.0129, param_norm=1805.6843
+Step 8700: grad_norm=0.1232, loss=0.0132, param_norm=1805.6954
+Step 8750: grad_norm=0.1010, loss=0.0098, param_norm=1805.7072
+Step 8800: grad_norm=0.1195, loss=0.0114, param_norm=1805.7185
+Step 8850: grad_norm=0.1269, loss=0.0126, param_norm=1805.7302
+Step 8900: grad_norm=0.1630, loss=0.0143, param_norm=1805.7419
+Step 8950: grad_norm=0.0933, loss=0.0104, param_norm=1805.7534
+Step 9000: grad_norm=0.1133, loss=0.0118, param_norm=1805.7629
+Step 9050: grad_norm=0.1263, loss=0.0119, param_norm=1805.7743
+Step 9100: grad_norm=0.1379, loss=0.0112, param_norm=1805.7864
+Step 9150: grad_norm=0.0945, loss=0.0089, param_norm=1805.7983
+Step 9200: grad_norm=0.2035, loss=0.0245, param_norm=1805.8069
+Step 9250: grad_norm=0.1074, loss=0.0108, param_norm=1805.8184
+Step 9300: grad_norm=0.0985, loss=0.0103, param_norm=1805.8293
+Step 9350: grad_norm=0.1118, loss=0.0110, param_norm=1805.8413
+Step 9400: grad_norm=0.1120, loss=0.0117, param_norm=1805.8522
+Step 9450: grad_norm=0.0954, loss=0.0099, param_norm=1805.8640
+Step 9500: grad_norm=0.1096, loss=0.0104, param_norm=1805.8746
+Step 9550: grad_norm=0.0982, loss=0.0096, param_norm=1805.8850
+Step 9600: grad_norm=0.1090, loss=0.0109, param_norm=1805.8965
+Step 9650: grad_norm=0.0946, loss=0.0099, param_norm=1805.9087
+Step 9700: grad_norm=0.0922, loss=0.0095, param_norm=1805.9205
+Step 9750: grad_norm=0.1109, loss=0.0118, param_norm=1805.9314
+Step 9800: grad_norm=0.1256, loss=0.0123, param_norm=1805.9419
+Step 9850: grad_norm=0.0934, loss=0.0102, param_norm=1805.9531
+Step 9900: grad_norm=0.1076, loss=0.0099, param_norm=1805.9644
+Step 9950: grad_norm=0.0856, loss=0.0088, param_norm=1805.9761
+Step 10000: grad_norm=0.0999, loss=0.0103, param_norm=1805.9878
+Step 10050: grad_norm=0.1878, loss=0.0155, param_norm=1806.0001
+Step 10100: grad_norm=0.0928, loss=0.0098, param_norm=1806.0106
+Step 10150: grad_norm=0.1263, loss=0.0111, param_norm=1806.0201
+Step 10200: grad_norm=0.0974, loss=0.0099, param_norm=1806.0302
+Step 10250: grad_norm=0.0964, loss=0.0101, param_norm=1806.0408
+Step 10300: grad_norm=0.0854, loss=0.0091, param_norm=1806.0522
+Step 10350: grad_norm=0.1076, loss=0.0106, param_norm=1806.0637
+Step 10400: grad_norm=0.1044, loss=0.0106, param_norm=1806.0768
+Step 10450: grad_norm=0.1032, loss=0.0105, param_norm=1806.0854
+Step 10500: grad_norm=0.1047, loss=0.0101, param_norm=1806.0957
+Step 10550: grad_norm=0.1014, loss=0.0098, param_norm=1806.1066
+Step 10600: grad_norm=0.0914, loss=0.0085, param_norm=1806.1173
+Step 10650: grad_norm=0.1177, loss=0.0120, param_norm=1806.1289
+Step 10700: grad_norm=0.1165, loss=0.0108, param_norm=1806.1395
+Step 10750: grad_norm=0.1505, loss=0.0159, param_norm=1806.1514
+Step 10800: grad_norm=0.0969, loss=0.0098, param_norm=1806.1615
+Step 10850: grad_norm=0.1066, loss=0.0095, param_norm=1806.1724
+Step 10900: grad_norm=0.1087, loss=0.0102, param_norm=1806.1833
+Step 10950: grad_norm=0.0776, loss=0.0071, param_norm=1806.1940
+Step 11000: grad_norm=0.0973, loss=0.0107, param_norm=1806.2057
+Step 11050: grad_norm=0.0942, loss=0.0100, param_norm=1806.2172
+Step 11100: grad_norm=0.1086, loss=0.0112, param_norm=1806.2284
+Step 11150: grad_norm=0.1199, loss=0.0114, param_norm=1806.2400
+Step 11200: grad_norm=0.0947, loss=0.0093, param_norm=1806.2509
+Step 11250: grad_norm=0.0850, loss=0.0080, param_norm=1806.2620
+Step 11300: grad_norm=0.1476, loss=0.0141, param_norm=1806.2754
+Step 11350: grad_norm=0.0949, loss=0.0090, param_norm=1806.2859
+Step 11400: grad_norm=0.1458, loss=0.0161, param_norm=1806.2942
+Step 11450: grad_norm=0.1526, loss=0.0174, param_norm=1806.3055
+Step 11500: grad_norm=0.0875, loss=0.0083, param_norm=1806.3153
+Step 11550: grad_norm=0.1018, loss=0.0096, param_norm=1806.3240
+Step 11600: grad_norm=0.0954, loss=0.0091, param_norm=1806.3344
+Step 11650: grad_norm=0.1150, loss=0.0130, param_norm=1806.3456
+Step 11700: grad_norm=0.0918, loss=0.0096, param_norm=1806.3589
+Step 11750: grad_norm=0.1074, loss=0.0092, param_norm=1806.3687
+Step 11800: grad_norm=0.1539, loss=0.0166, param_norm=1806.3798
+Step 11850: grad_norm=0.0749, loss=0.0073, param_norm=1806.3906
+Step 11900: grad_norm=0.1303, loss=0.0133, param_norm=1806.3990
+Step 11950: grad_norm=0.0861, loss=0.0084, param_norm=1806.4113

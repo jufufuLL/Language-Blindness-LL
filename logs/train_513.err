@@ -1,0 +1,866 @@
+13:41:00.190 [I] Running on: gn2                                                                  (650608:train.py:196)
+INFO:2026-11-06 13:41:00,498:jax._src.xla_bridge:925: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+13:41:00.498 [I] Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig' (650608:xla_bridge.py:925)
+INFO:2026-11-06 13:41:00,499:jax._src.xla_bridge:925: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+13:41:00.499 [I] Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory (650608:xla_bridge.py:925)
+13:41:01.673 [I] Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x11522a45ad10> (650608:base_pytree_checkpoint_handler.py:334)
+13:41:01.673 [I] Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x11522a45ad10> (650608:base_pytree_checkpoint_handler.py:334)
+13:41:01.673 [I] [thread=MainThread] Failed to get flag value for EXPERIMENTAL_ORBAX_USE_DISTRIBUTED_PROCESS_ID. (650608:multihost.py:390)
+13:41:01.673 [I] [process=0][thread=MainThread] CheckpointManager init: checkpointers=None, item_names=None, item_handlers={'assets': <openpi.training.checkpoints.CallbackHandler object at 0x1151171fc7d0>, 'train_state': <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x1151171fcad0>, 'params': <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x1151171fee90>}, handler_registry=None (650608:checkpoint_manager.py:620)
+13:41:01.673 [I] Deferred registration for item: "assets". Adding handler `<openpi.training.checkpoints.CallbackHandler object at 0x1151171fc7d0>` for item "assets" and save args `<class 'openpi.training.checkpoints.CallbackSave'>` and restore args `<class 'openpi.training.checkpoints.CallbackRestore'>` to `_handler_registry`. (650608:composite_checkpoint_handler.py:234)
+13:41:01.674 [I] Deferred registration for item: "train_state". Adding handler `<orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x1151171fcad0>` for item "train_state" and save args `<class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeSaveArgs'>` and restore args `<class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeRestoreArgs'>` to `_handler_registry`. (650608:composite_checkpoint_handler.py:234)
+13:41:01.674 [I] Deferred registration for item: "params". Adding handler `<orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x1151171fee90>` for item "params" and save args `<class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeSaveArgs'>` and restore args `<class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeRestoreArgs'>` to `_handler_registry`. (650608:composite_checkpoint_handler.py:234)
+13:41:01.674 [I] Deferred registration for item: "metrics". Adding handler `<orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonCheckpointHandler object at 0x1151172e8890>` for item "metrics" and save args `<class 'orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonSaveArgs'>` and restore args `<class 'orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonRestoreArgs'>` to `_handler_registry`. (650608:composite_checkpoint_handler.py:234)
+13:41:01.674 [I] Initialized registry DefaultCheckpointHandlerRegistry({('assets', <class 'openpi.training.checkpoints.CallbackSave'>): <openpi.training.checkpoints.CallbackHandler object at 0x1151171fc7d0>, ('assets', <class 'openpi.training.checkpoints.CallbackRestore'>): <openpi.training.checkpoints.CallbackHandler object at 0x1151171fc7d0>, ('train_state', <class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeSaveArgs'>): <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x1151171fcad0>, ('train_state', <class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeRestoreArgs'>): <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x1151171fcad0>, ('params', <class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeSaveArgs'>): <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x1151171fee90>, ('params', <class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeRestoreArgs'>): <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x1151171fee90>, ('metrics', <class 'orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonSaveArgs'>): <orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonCheckpointHandler object at 0x1151172e8890>, ('metrics', <class 'orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonRestoreArgs'>): <orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonCheckpointHandler object at 0x1151172e8890>}). (650608:composite_checkpoint_handler.py:502)
+13:41:01.674 [I] orbax-checkpoint version: 0.11.13                                                (650608:abstract_checkpointer.py:35)
+13:41:01.674 [I] [process=0][thread=MainThread] Using barrier_sync_fn: <function get_barrier_sync_fn.<locals>.<lambda> at 0x1151040a36a0> timeout: 7200 secs and primary_host=0 for async checkpoint writes (650608:async_checkpointer.py:170)
+13:41:01.686 [I] Read Metadata={'item_handlers': {'assets': 'openpi.training.checkpoints.CallbackHandler', 'params': 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler', 'train_state': 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler'}, 'metrics': {}, 'performance_metrics': {}, 'init_timestamp_nsecs': 1793819573875830182, 'commit_timestamp_nsecs': 1793819584323320494, 'custom_metadata': {}} from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/12500/_CHECKPOINT_METADATA (650608:checkpoint.py:226)
+13:41:01.687 [W] Missing metrics for step 12500                                                   (650608:checkpoint_manager.py:1654)
+13:41:01.688 [E] File /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/12500/metrics/metrics not found. (650608:checkpoint_manager.py:1655)
+13:41:01.708 [W] Missing metrics for step 2500                                                    (650608:checkpoint_manager.py:1654)
+13:41:01.708 [E] File /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/2500/metrics/metrics not found. (650608:checkpoint_manager.py:1655)
+13:41:01.724 [W] Missing metrics for step 7500                                                    (650608:checkpoint_manager.py:1654)
+13:41:01.724 [E] File /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/7500/metrics/metrics not found. (650608:checkpoint_manager.py:1655)
+13:41:01.747 [W] Missing metrics for step 5000                                                    (650608:checkpoint_manager.py:1654)
+13:41:01.748 [E] File /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/5000/metrics/metrics not found. (650608:checkpoint_manager.py:1655)
+13:41:01.758 [W] Missing metrics for step 10000                                                   (650608:checkpoint_manager.py:1654)
+13:41:01.758 [E] File /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/10000/metrics/metrics not found. (650608:checkpoint_manager.py:1655)
+13:41:01.758 [I] Found 5 checkpoint steps in /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47 (650608:checkpoint_manager.py:1701)
+13:41:01.759 [I] [process=0][thread=MainThread] CheckpointManager created,  primary_host=0, CheckpointManagerOptions=CheckpointManagerOptions(save_interval_steps=1, max_to_keep=1, keep_time_interval=None, keep_period=2500, should_keep_fn=None, best_fn=None, best_mode='max', keep_checkpoints_without_metrics=True, step_prefix=None, step_format_fixed_length=None, step_name_format=None, create=False, cleanup_tmp_directories=False, save_on_steps=frozenset(), single_host_load_and_broadcast=False, todelete_subdir=None, enable_background_delete=False, read_only=False, enable_async_checkpointing=True, async_options=AsyncOptions(timeout_secs=7200, barrier_sync_fn=None, post_finalization_callback=None, create_directories_asynchronously=True), multiprocessing_options=MultiprocessingOptions(primary_host=0, active_processes=None, barrier_sync_key_prefix=None), should_save_fn=None, file_options=FileOptions(path_permission_mode=None), save_root_metadata=True, temporary_path_class=None, save_decision_policy=None, prevent_write_metrics=False), root_directory=/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47: <orbax.checkpoint.checkpoint_manager.CheckpointManager object at 0x115117249a90> (650608:checkpoint_manager.py:801)
+13:41:01.937 [I] Loaded norm stats from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/assets/pi05_llbot_lora/bag1029_47 (650608:config.py:197)
+13:41:01.939 [I] data_config: DataConfig(repo_id='bag1029_47', asset_id='bag1029_47', norm_stats={'state': NormStats(mean=array([ 0.2089994 ,  0.04199753,  0.07399934, -0.29199859, -1.63899755,
+        0.03999925,  0.02299947,  0.05299909,  0.04225474, -0.40578237,
+       -0.23289442,  0.36920923, -1.57202911, -0.36061689,  0.03255307,
+        0.53796548, -0.00791244,  0.30310446,  0.        ,  0.        ]), std=array([0.00000000e+00, 1.07895930e-05, 0.00000000e+00, 3.86020227e-04,
+       4.88281250e-04, 0.00000000e+00, 2.28881836e-05, 5.06076794e-05,
+       2.17726797e-01, 4.19012517e-01, 1.69687659e-01, 1.39623567e-01,
+       1.84424281e-01, 3.42335492e-01, 3.88634712e-01, 5.59249699e-01,
+       1.23842442e-02, 3.63015592e-01, 0.00000000e+00, 0.00000000e+00]), q01=array([ 2.08870583e-01,  4.19432704e-02,  7.39597823e-02, -2.92089356e-01,
+       -1.63903394e+00,  3.99958533e-02,  2.28650866e-02,  5.29964955e-02,
+       -3.68959297e-01, -1.27757800e+00, -6.78896751e-01,  1.04557311e-01,
+       -1.88267540e+00, -1.06217170e+00, -7.76544203e-01, -2.00091803e-01,
+       -2.72994991e-02, -1.01166777e-03,  0.00000000e+00,  0.00000000e+00]), q99=array([ 2.09132927e-01,  4.20428789e-02,  7.40368942e-02, -2.91923771e-01,
+       -1.63895233e+00,  4.00018480e-02,  2.30844363e-02,  5.30017363e-02,
+        5.02735384e-01,  1.10003743e-01, -7.43922065e-02,  8.46313721e-01,
+       -1.02161157e+00,  7.07196102e-02,  7.22995533e-01,  1.42757790e+00,
+       -1.66415449e-06,  8.20929306e-01,  0.00000000e+00,  0.00000000e+00])), 'actions': NormStats(mean=array([ 6.79475590e-07,  2.47454977e-06,  6.66283483e-07, -1.05640584e-06,
+       -1.44091587e-06,  8.63800267e-07,  5.56640146e-07,  8.82794097e-07,
+       -2.42235838e-05, -8.80275766e-05, -4.48016435e-05,  9.32419789e-06,
+        1.89426937e-05, -7.97881512e-07,  1.37422263e-04, -1.56234019e-05,
+       -7.91288819e-03,  3.66232812e-01,  5.32373004e-02,  2.34969214e-01]), std=array([4.16511793e-05, 1.54735353e-05, 1.33955027e-05, 2.40366553e-05,
+       1.08445411e-05, 8.39634424e-07, 2.91763718e-05, 6.99819623e-07,
+       4.70373742e-02, 7.12066591e-02, 3.55298184e-02, 4.92175296e-02,
+       5.06004989e-02, 6.83855265e-02, 7.32145905e-02, 1.03395157e-01,
+       1.23840701e-02, 4.73463625e-01, 1.65460169e-01, 5.89761660e-02]), q01=array([-1.32920474e-04, -4.29276720e-05, -3.71022418e-05, -7.63229609e-05,
+       -4.78626251e-05, -1.85146928e-06, -8.46995711e-05, -1.74191892e-06,
+       -1.39225765e-01, -1.88720304e-01, -1.04177216e-01, -1.50506592e-01,
+       -1.49567915e-01, -2.16700064e-01, -1.89997484e-01, -3.26090367e-01,
+       -2.72994991e-02, -4.87552936e-04, -2.66780394e-01,  0.00000000e+00]), q99=array([ 1.29423252e-04,  5.65843284e-05,  4.00793299e-05,  9.06380713e-05,
+        3.31401825e-05,  4.13815379e-06,  1.34824418e-04,  3.50058675e-06,
+        1.10824816e-01,  2.06481025e-01,  1.16403624e-01,  1.34672555e-01,
+        1.26808801e-01,  2.16105194e-01,  2.55350653e-01,  2.88306974e-01,
+       -1.66415449e-06,  9.99799822e-01,  4.47988903e-01,  2.49950000e-01]))}, repack_transforms=Group(inputs=[RepackTransform(structure={'images': {'stereo_left_eye': 'observation.images.stereo_left_eye', 'stereo_right_eye': 'observation.images.stereo_right_eye', 'right_hand': 'observation.images.right_hand'}, 'state': 'observation.state', 'actions': 'action', 'prompt': 'prompt'})], outputs=()), data_transforms=Group(inputs=(LLbotInputs(), DeltaActions(mask=(True, True, True, True, True, True, True, True, True, True, True, True, True, True, True, True, False, False, True, True))), outputs=(AbsoluteActions(mask=(True, True, True, True, True, True, True, True, True, True, True, True, True, True, True, True, False, False, True, True)), LLbotOutputs())), model_transforms=Group(inputs=[InjectDefaultPrompt(prompt=None), ResizeImages(height=224, width=224), TokenizePrompt(tokenizer=<openpi.models.tokenizer.PaligemmaTokenizer object at 0x1151171bbbd0>, discrete_state_input=True), PadStatesAndActions(model_action_dim=32)], outputs=()), use_quantile_norm=True, action_sequence_keys=('action',), prompt_from_task=True, rlds_data_dir=None, action_space=None, datasets=()) (650608:data_loader.py:253)
+13:41:01.939 [I] Loading local dataset: /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/datasets/bag1029_47 (650608:data_loader.py:145)
+13:41:04.702 [I] local_batch_size: 32                                                             (650608:data_loader.py:334)
+13:41:36.742 [I] Initialized data loader:
+[0].images['base_0_rgb']: (32, 224, 224, 3)@float32
+[0].images['left_wrist_0_rgb']: (32, 224, 224, 3)@float32
+[0].images['right_wrist_0_rgb']: (32, 224, 224, 3)@float32
+[0].image_masks['base_0_rgb']: (32,)@bool
+[0].image_masks['left_wrist_0_rgb']: (32,)@bool
+[0].image_masks['right_wrist_0_rgb']: (32,)@bool
+[0].state: (32, 32)@float32
+[0].tokenized_prompt: (32, 200)@int32
+[0].tokenized_prompt_mask: (32, 200)@bool
+[1]: (32, 10, 32)@float32 (650608:train.py:227)
+13:41:37.647 [I] Initialized train state:
+['PaliGemma']['img']['Transformer']['encoder_norm']['bias'].value: (1152,)@float32
+['PaliGemma']['img']['Transformer']['encoder_norm']['scale'].value: (1152,)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['LayerNorm_0']['bias'].value: (27, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['LayerNorm_0']['scale'].value: (27, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['LayerNorm_1']['bias'].value: (27, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['LayerNorm_1']['scale'].value: (27, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MlpBlock_0']['Dense_0']['bias'].value: (27, 4304)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MlpBlock_0']['Dense_0']['kernel'].value: (27, 1152, 4304)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MlpBlock_0']['Dense_1']['bias'].value: (27, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MlpBlock_0']['Dense_1']['kernel'].value: (27, 4304, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['key']['bias'].value: (27, 16, 72)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['key']['kernel'].value: (27, 1152, 16, 72)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['out']['bias'].value: (27, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['out']['kernel'].value: (27, 16, 72, 1152)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['query']['bias'].value: (27, 16, 72)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['query']['kernel'].value: (27, 1152, 16, 72)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['value']['bias'].value: (27, 16, 72)@float32
+['PaliGemma']['img']['Transformer']['encoderblock']['MultiHeadDotProductAttention_0']['value']['kernel'].value: (27, 1152, 16, 72)@float32
+['PaliGemma']['img']['embedding']['bias'].value: (1152,)@float32
+['PaliGemma']['img']['embedding']['kernel'].value: (14, 14, 3, 1152)@float32
+['PaliGemma']['img']['head']['bias'].value: (2048,)@float32
+['PaliGemma']['img']['head']['kernel'].value: (1152, 2048)@float32
+['PaliGemma']['img']['pos_embedding'].value: (1, 256, 1152)@float32
+['PaliGemma']['llm']['embedder']['input_embedding'].value: (257152, 2048)@bfloat16
+['PaliGemma']['llm']['final_norm']['scale'].value: (2048,)@bfloat16
+['PaliGemma']['llm']['final_norm_1']['Dense_0']['bias'].value: (3072,)@bfloat16
+['PaliGemma']['llm']['final_norm_1']['Dense_0']['kernel'].value: (1024, 3072)@bfloat16
+['PaliGemma']['llm']['layers']['attn']['attn_vec_einsum']['lora_a'].value: (18, 8, 256, 16)@float32
+['PaliGemma']['llm']['layers']['attn']['attn_vec_einsum']['lora_b'].value: (18, 8, 16, 2048)@float32
+['PaliGemma']['llm']['layers']['attn']['attn_vec_einsum']['w'].value: (18, 8, 256, 2048)@bfloat16
+['PaliGemma']['llm']['layers']['attn']['attn_vec_einsum_1']['lora_a'].value: (18, 8, 256, 32)@float32
+['PaliGemma']['llm']['layers']['attn']['attn_vec_einsum_1']['lora_b'].value: (18, 8, 32, 1024)@float32
+['PaliGemma']['llm']['layers']['attn']['attn_vec_einsum_1']['w'].value: (18, 8, 256, 1024)@bfloat16
+['PaliGemma']['llm']['layers']['attn']['kv_einsum']['lora_a'].value: (18, 2, 1, 2048, 16)@float32
+['PaliGemma']['llm']['layers']['attn']['kv_einsum']['lora_b'].value: (18, 2, 1, 16, 256)@float32
+['PaliGemma']['llm']['layers']['attn']['kv_einsum']['w'].value: (18, 2, 1, 2048, 256)@bfloat16
+['PaliGemma']['llm']['layers']['attn']['kv_einsum_1']['lora_a'].value: (18, 2, 1, 1024, 32)@float32
+['PaliGemma']['llm']['layers']['attn']['kv_einsum_1']['lora_b'].value: (18, 2, 1, 32, 256)@float32
+['PaliGemma']['llm']['layers']['attn']['kv_einsum_1']['w'].value: (18, 2, 1, 1024, 256)@bfloat16
+['PaliGemma']['llm']['layers']['attn']['q_einsum']['lora_a'].value: (18, 8, 2048, 16)@float32
+['PaliGemma']['llm']['layers']['attn']['q_einsum']['lora_b'].value: (18, 8, 16, 256)@float32
+['PaliGemma']['llm']['layers']['attn']['q_einsum']['w'].value: (18, 8, 2048, 256)@bfloat16
+['PaliGemma']['llm']['layers']['attn']['q_einsum_1']['lora_a'].value: (18, 8, 1024, 32)@float32
+['PaliGemma']['llm']['layers']['attn']['q_einsum_1']['lora_b'].value: (18, 8, 32, 256)@float32
+['PaliGemma']['llm']['layers']['attn']['q_einsum_1']['w'].value: (18, 8, 1024, 256)@bfloat16
+['PaliGemma']['llm']['layers']['mlp']['gating_einsum'].value: (18, 2, 2048, 16384)@bfloat16
+['PaliGemma']['llm']['layers']['mlp']['gating_einsum_lora_a'].value: (18, 2, 2048, 16)@float32
+['PaliGemma']['llm']['layers']['mlp']['gating_einsum_lora_b'].value: (18, 2, 16, 16384)@float32
+['PaliGemma']['llm']['layers']['mlp']['linear'].value: (18, 16384, 2048)@bfloat16
+['PaliGemma']['llm']['layers']['mlp']['linear_lora_a'].value: (18, 16384, 16)@float32
+['PaliGemma']['llm']['layers']['mlp']['linear_lora_b'].value: (18, 16, 2048)@float32
+['PaliGemma']['llm']['layers']['mlp_1']['gating_einsum'].value: (18, 2, 1024, 4096)@bfloat16
+['PaliGemma']['llm']['layers']['mlp_1']['gating_einsum_lora_a'].value: (18, 2, 1024, 32)@float32
+['PaliGemma']['llm']['layers']['mlp_1']['gating_einsum_lora_b'].value: (18, 2, 32, 4096)@float32
+['PaliGemma']['llm']['layers']['mlp_1']['linear'].value: (18, 4096, 1024)@bfloat16
+['PaliGemma']['llm']['layers']['mlp_1']['linear_lora_a'].value: (18, 4096, 32)@float32
+['PaliGemma']['llm']['layers']['mlp_1']['linear_lora_b'].value: (18, 32, 1024)@float32
+['PaliGemma']['llm']['layers']['pre_attention_norm']['scale'].value: (18, 2048)@bfloat16
+['PaliGemma']['llm']['layers']['pre_attention_norm_1']['Dense_0']['bias'].value: (18, 3072)@bfloat16
+['PaliGemma']['llm']['layers']['pre_attention_norm_1']['Dense_0']['kernel'].value: (18, 1024, 3072)@bfloat16
+['PaliGemma']['llm']['layers']['pre_ffw_norm']['scale'].value: (18, 2048)@bfloat16
+['PaliGemma']['llm']['layers']['pre_ffw_norm_1']['Dense_0']['bias'].value: (18, 3072)@bfloat16
+['PaliGemma']['llm']['layers']['pre_ffw_norm_1']['Dense_0']['kernel'].value: (18, 1024, 3072)@bfloat16
+['action_in_proj']['bias'].value: (1024,)@float32
+['action_in_proj']['kernel'].value: (32, 1024)@float32
+['action_out_proj']['bias'].value: (32,)@float32
+['action_out_proj']['kernel'].value: (1024, 32)@float32
+['time_mlp_in']['bias'].value: (1024,)@float32
+['time_mlp_in']['kernel'].value: (1024, 1024)@float32
+['time_mlp_out']['bias'].value: (1024,)@float32
+['time_mlp_out']['kernel'].value: (1024, 1024)@float32 (650608:train.py:238)
+13:41:37.682 [I] Restoring checkpoint from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/12500. (650608:checkpointer.py:298)
+/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/.venv/lib/python3.11/site-packages/orbax/checkpoint/_src/serialization/type_handlers.py:1251: UserWarning: Sharding info not provided when restoring. Populating sharding info from sharding file. Please note restoration time will be slightly increased due to reading from file. Note also that this option is unsafe when restoring on a different topology than the checkpoint was saved with.
+  warnings.warn(
+13:41:46.642 [I] [process=0] /jax/checkpoint/read/bytes_per_sec: 824.0 MiB/s (total bytes: 7.2 GiB) (time elapsed: 8 seconds) (per-host) (650608:base_pytree_checkpoint_handler.py:114)
+13:41:51.012 [I] [process=0] /jax/checkpoint/read/bytes_per_sec: 815.5 MiB/s (total bytes: 3.5 GiB) (time elapsed: 4 seconds) (per-host) (650608:base_pytree_checkpoint_handler.py:114)
+13:41:51.013 [I] Finished restoring checkpoint in 13.33 seconds from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/12500. (650608:checkpointer.py:309)
+13:41:51.013 [I] {'step': 12500, 'event_type': 'restore', 'directory': '/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47', 'checkpointer_start_time': 1793943697.6821182, 'checkpointer_duration_secs': 13.331133127212524, 'checkpoint_manager_start_time': 1793943697.6814313, 'checkpoint_manager_duration_secs': 13.331823110580444} (650608:standard_logger.py:34)
+13:41:51.058 [I] Progress on: 12.5kit/20.0kit rate:- remaining:? elapsed:00:00 postfix:-          (650608:tqdm_logging.py:145)
+13:42:30.627 [I] Progress on: 12.5kit/20.0kit rate:39.6s/it remaining:82:24:46 elapsed:00:39 postfix:- (650608:tqdm_logging.py:145)
+13:42:40.671 [I] Progress on: 12.5kit/20.0kit rate:6.0s/it remaining:12:29:03 elapsed:00:49 postfix:- (650608:tqdm_logging.py:145)
+13:42:53.477 [I] Progress on: 12.5kit/20.0kit rate:3.8s/it remaining:7:51:42 elapsed:01:02 postfix:- (650608:tqdm_logging.py:145)
+13:43:06.318 [I] Progress on: 12.5kit/20.0kit rate:3.3s/it remaining:6:56:16 elapsed:01:15 postfix:- (650608:tqdm_logging.py:145)
+13:43:19.172 [I] Progress on: 12.5kit/20.0kit rate:3.2s/it remaining:6:43:44 elapsed:01:28 postfix:- (650608:tqdm_logging.py:145)
+13:43:32.026 [I] Progress on: 12.5kit/20.0kit rate:3.2s/it remaining:6:40:31 elapsed:01:40 postfix:- (650608:tqdm_logging.py:145)
+13:43:44.879 [I] Progress on: 12.5kit/20.0kit rate:3.2s/it remaining:6:39:40 elapsed:01:53 postfix:- (650608:tqdm_logging.py:145)
+13:43:57.739 [I] Progress on: 12.5kit/20.0kit rate:3.2s/it remaining:6:39:18 elapsed:02:06 postfix:- (650608:tqdm_logging.py:145)
+13:44:10.607 [I] Progress on: 12.5kit/20.0kit rate:3.2s/it remaining:6:39:23 elapsed:02:19 postfix:- (650608:tqdm_logging.py:145)
+13:44:23.468 [I] Progress on: 12.5kit/20.0kit rate:3.2s/it remaining:6:39:05 elapsed:02:32 postfix:- (650608:tqdm_logging.py:145)
+13:44:36.321 [I] Progress on: 12.5kit/20.0kit rate:3.2s/it remaining:6:38:41 elapsed:02:45 postfix:- (650608:tqdm_logging.py:145)
+13:44:49.175 [I] Progress on: 12.5kit/20.0kit rate:3.2s/it remaining:6:38:30 elapsed:02:58 postfix:- (650608:tqdm_logging.py:145)
+13:45:02.029 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:38:33 elapsed:03:10 postfix:- (650608:tqdm_logging.py:145)
+13:45:14.967 [I] Progress on: 12.6kit/20.0kit rate:3.1s/it remaining:6:23:03 elapsed:03:23 postfix:- (650608:tqdm_logging.py:145)
+13:45:27.826 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:35:18 elapsed:03:36 postfix:- (650608:tqdm_logging.py:145)
+13:45:40.666 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:37:57 elapsed:03:49 postfix:- (650608:tqdm_logging.py:145)
+13:45:53.492 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:38:06 elapsed:04:02 postfix:- (650608:tqdm_logging.py:145)
+13:46:06.311 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:37:51 elapsed:04:15 postfix:- (650608:tqdm_logging.py:145)
+13:46:19.138 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:37:50 elapsed:04:28 postfix:- (650608:tqdm_logging.py:145)
+13:46:31.967 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:37:38 elapsed:04:40 postfix:- (650608:tqdm_logging.py:145)
+13:46:44.781 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:37:03 elapsed:04:53 postfix:- (650608:tqdm_logging.py:145)
+13:46:57.601 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:36:40 elapsed:05:06 postfix:- (650608:tqdm_logging.py:145)
+13:47:10.412 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:36:13 elapsed:05:19 postfix:- (650608:tqdm_logging.py:145)
+13:47:23.221 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:35:43 elapsed:05:32 postfix:- (650608:tqdm_logging.py:145)
+13:47:36.028 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:35:03 elapsed:05:44 postfix:- (650608:tqdm_logging.py:145)
+13:47:48.646 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:35:11 elapsed:05:57 postfix:- (650608:tqdm_logging.py:145)
+13:48:01.688 [I] Progress on: 12.6kit/20.0kit rate:3.1s/it remaining:6:26:49 elapsed:06:10 postfix:- (650608:tqdm_logging.py:145)
+13:48:14.489 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:32:11 elapsed:06:23 postfix:- (650608:tqdm_logging.py:145)
+13:48:27.296 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:33:22 elapsed:06:36 postfix:- (650608:tqdm_logging.py:145)
+13:48:40.116 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:34:05 elapsed:06:49 postfix:- (650608:tqdm_logging.py:145)
+13:48:52.914 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:33:30 elapsed:07:01 postfix:- (650608:tqdm_logging.py:145)
+13:49:05.737 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:33:47 elapsed:07:14 postfix:- (650608:tqdm_logging.py:145)
+13:49:18.547 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:33:33 elapsed:07:27 postfix:- (650608:tqdm_logging.py:145)
+13:49:31.336 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:32:44 elapsed:07:40 postfix:- (650608:tqdm_logging.py:145)
+13:49:44.147 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:32:42 elapsed:07:53 postfix:- (650608:tqdm_logging.py:145)
+13:49:56.949 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:32:18 elapsed:08:05 postfix:- (650608:tqdm_logging.py:145)
+13:50:09.764 [I] Progress on: 12.6kit/20.0kit rate:3.2s/it remaining:6:32:25 elapsed:08:18 postfix:- (650608:tqdm_logging.py:145)
+13:50:22.565 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:32:05 elapsed:08:31 postfix:- (650608:tqdm_logging.py:145)
+13:50:35.406 [I] Progress on: 12.7kit/20.0kit rate:3.1s/it remaining:6:16:05 elapsed:08:44 postfix:- (650608:tqdm_logging.py:145)
+13:50:48.222 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:28:12 elapsed:08:57 postfix:- (650608:tqdm_logging.py:145)
+13:51:01.018 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:30:24 elapsed:09:09 postfix:- (650608:tqdm_logging.py:145)
+13:51:13.836 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:31:10 elapsed:09:22 postfix:- (650608:tqdm_logging.py:145)
+13:51:26.650 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:31:17 elapsed:09:35 postfix:- (650608:tqdm_logging.py:145)
+13:51:39.449 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:30:45 elapsed:09:48 postfix:- (650608:tqdm_logging.py:145)
+13:51:52.267 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:30:41 elapsed:10:01 postfix:- (650608:tqdm_logging.py:145)
+13:52:05.088 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:30:36 elapsed:10:14 postfix:- (650608:tqdm_logging.py:145)
+13:52:17.917 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:30:53 elapsed:10:26 postfix:- (650608:tqdm_logging.py:145)
+13:52:30.730 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:30:27 elapsed:10:39 postfix:- (650608:tqdm_logging.py:145)
+13:52:43.548 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:30:00 elapsed:10:52 postfix:- (650608:tqdm_logging.py:145)
+13:52:56.380 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:30:10 elapsed:11:05 postfix:- (650608:tqdm_logging.py:145)
+13:53:09.010 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:29:44 elapsed:11:17 postfix:- (650608:tqdm_logging.py:145)
+13:53:22.067 [I] Progress on: 12.7kit/20.0kit rate:3.1s/it remaining:6:22:01 elapsed:11:31 postfix:- (650608:tqdm_logging.py:145)
+13:53:34.912 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:27:59 elapsed:11:43 postfix:- (650608:tqdm_logging.py:145)
+13:53:47.753 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:29:31 elapsed:11:56 postfix:- (650608:tqdm_logging.py:145)
+13:54:00.586 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:29:17 elapsed:12:09 postfix:- (650608:tqdm_logging.py:145)
+13:54:13.419 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:28:53 elapsed:12:22 postfix:- (650608:tqdm_logging.py:145)
+13:54:26.261 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:28:56 elapsed:12:35 postfix:- (650608:tqdm_logging.py:145)
+13:54:39.105 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:29:04 elapsed:12:48 postfix:- (650608:tqdm_logging.py:145)
+13:54:51.940 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:28:31 elapsed:13:00 postfix:- (650608:tqdm_logging.py:145)
+13:55:04.791 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:28:39 elapsed:13:13 postfix:- (650608:tqdm_logging.py:145)
+13:55:17.635 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:28:27 elapsed:13:26 postfix:- (650608:tqdm_logging.py:145)
+13:55:30.468 [I] Progress on: 12.7kit/20.0kit rate:3.2s/it remaining:6:27:54 elapsed:13:39 postfix:- (650608:tqdm_logging.py:145)
+13:55:43.309 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:27:39 elapsed:13:52 postfix:- (650608:tqdm_logging.py:145)
+13:55:56.199 [I] Progress on: 12.8kit/20.0kit rate:3.1s/it remaining:6:12:07 elapsed:14:05 postfix:- (650608:tqdm_logging.py:145)
+13:56:09.054 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:24:10 elapsed:14:17 postfix:- (650608:tqdm_logging.py:145)
+13:56:21.887 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:26:17 elapsed:14:30 postfix:- (650608:tqdm_logging.py:145)
+13:56:34.733 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:26:40 elapsed:14:43 postfix:- (650608:tqdm_logging.py:145)
+13:56:47.594 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:27:05 elapsed:14:56 postfix:- (650608:tqdm_logging.py:145)
+13:57:00.445 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:26:54 elapsed:15:09 postfix:- (650608:tqdm_logging.py:145)
+13:57:13.293 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:26:24 elapsed:15:22 postfix:- (650608:tqdm_logging.py:145)
+13:57:26.147 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:26:19 elapsed:15:35 postfix:- (650608:tqdm_logging.py:145)
+13:57:39.008 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:26:35 elapsed:15:47 postfix:- (650608:tqdm_logging.py:145)
+13:57:51.863 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:26:17 elapsed:16:00 postfix:- (650608:tqdm_logging.py:145)
+13:58:04.722 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:25:53 elapsed:16:13 postfix:- (650608:tqdm_logging.py:145)
+13:58:17.587 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:25:56 elapsed:16:26 postfix:- (650608:tqdm_logging.py:145)
+13:58:30.248 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:25:28 elapsed:16:39 postfix:- (650608:tqdm_logging.py:145)
+13:58:43.332 [I] Progress on: 12.8kit/20.0kit rate:3.1s/it remaining:6:17:38 elapsed:16:52 postfix:- (650608:tqdm_logging.py:145)
+13:58:56.203 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:23:32 elapsed:17:05 postfix:- (650608:tqdm_logging.py:145)
+13:59:09.065 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:24:48 elapsed:17:18 postfix:- (650608:tqdm_logging.py:145)
+13:59:21.920 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:24:34 elapsed:17:30 postfix:- (650608:tqdm_logging.py:145)
+13:59:34.784 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:24:29 elapsed:17:43 postfix:- (650608:tqdm_logging.py:145)
+13:59:47.654 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:24:39 elapsed:17:56 postfix:- (650608:tqdm_logging.py:145)
+14:00:00.502 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:23:54 elapsed:18:09 postfix:- (650608:tqdm_logging.py:145)
+14:00:13.366 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:23:48 elapsed:18:22 postfix:- (650608:tqdm_logging.py:145)
+14:00:26.239 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:24:03 elapsed:18:35 postfix:- (650608:tqdm_logging.py:145)
+14:00:39.093 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:23:29 elapsed:18:48 postfix:- (650608:tqdm_logging.py:145)
+14:00:51.956 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:23:14 elapsed:19:00 postfix:- (650608:tqdm_logging.py:145)
+14:01:04.831 [I] Progress on: 12.8kit/20.0kit rate:3.2s/it remaining:6:23:23 elapsed:19:13 postfix:- (650608:tqdm_logging.py:145)
+14:01:17.728 [I] Progress on: 12.9kit/20.0kit rate:3.1s/it remaining:6:07:41 elapsed:19:26 postfix:- (650608:tqdm_logging.py:145)
+14:01:30.598 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:19:19 elapsed:19:39 postfix:- (650608:tqdm_logging.py:145)
+14:01:43.464 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:21:44 elapsed:19:52 postfix:- (650608:tqdm_logging.py:145)
+14:01:56.342 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:22:39 elapsed:20:05 postfix:- (650608:tqdm_logging.py:145)
+14:02:09.215 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:22:33 elapsed:20:18 postfix:- (650608:tqdm_logging.py:145)
+14:02:22.073 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:21:51 elapsed:20:31 postfix:- (650608:tqdm_logging.py:145)
+14:02:34.954 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:22:06 elapsed:20:43 postfix:- (650608:tqdm_logging.py:145)
+14:02:47.821 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:21:36 elapsed:20:56 postfix:- (650608:tqdm_logging.py:145)
+14:03:00.699 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:21:27 elapsed:21:09 postfix:- (650608:tqdm_logging.py:145)
+14:03:13.582 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:21:34 elapsed:21:22 postfix:- (650608:tqdm_logging.py:145)
+14:03:26.452 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:21:02 elapsed:21:35 postfix:- (650608:tqdm_logging.py:145)
+14:03:39.336 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:20:57 elapsed:21:48 postfix:- (650608:tqdm_logging.py:145)
+14:03:52.013 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:20:39 elapsed:22:00 postfix:- (650608:tqdm_logging.py:145)
+14:04:05.117 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:12:50 elapsed:22:14 postfix:- (650608:tqdm_logging.py:145)
+14:04:17.984 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:18:15 elapsed:22:26 postfix:- (650608:tqdm_logging.py:145)
+14:04:30.842 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:19:15 elapsed:22:39 postfix:- (650608:tqdm_logging.py:145)
+14:04:43.716 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:19:31 elapsed:22:52 postfix:- (650608:tqdm_logging.py:145)
+14:04:56.593 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:19:41 elapsed:23:05 postfix:- (650608:tqdm_logging.py:145)
+14:05:09.455 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:19:08 elapsed:23:18 postfix:- (650608:tqdm_logging.py:145)
+14:05:22.327 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:18:52 elapsed:23:31 postfix:- (650608:tqdm_logging.py:145)
+14:05:35.211 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:19:00 elapsed:23:44 postfix:- (650608:tqdm_logging.py:145)
+14:05:48.084 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:18:53 elapsed:23:57 postfix:- (650608:tqdm_logging.py:145)
+14:06:00.959 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:18:35 elapsed:24:09 postfix:- (650608:tqdm_logging.py:145)
+14:06:13.838 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:18:26 elapsed:24:22 postfix:- (650608:tqdm_logging.py:145)
+14:06:26.712 [I] Progress on: 12.9kit/20.0kit rate:3.2s/it remaining:6:18:11 elapsed:24:35 postfix:- (650608:tqdm_logging.py:145)
+14:06:39.625 [I] Progress on: 13.0kit/20.0kit rate:3.1s/it remaining:6:02:56 elapsed:24:48 postfix:- (650608:tqdm_logging.py:145)
+14:06:52.520 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:14:27 elapsed:25:01 postfix:- (650608:tqdm_logging.py:145)
+14:07:05.412 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:17:03 elapsed:25:14 postfix:- (650608:tqdm_logging.py:145)
+14:07:18.298 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:17:20 elapsed:25:27 postfix:- (650608:tqdm_logging.py:145)
+14:07:31.197 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:17:41 elapsed:25:40 postfix:- (650608:tqdm_logging.py:145)
+14:07:44.073 [I] Progress on: 13.0kit/20.0kit rate:3.1s/it remaining:6:06:59 elapsed:25:53 postfix:- (650608:tqdm_logging.py:145)
+14:07:56.991 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:15:08 elapsed:26:05 postfix:- (650608:tqdm_logging.py:145)
+14:08:09.882 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:16:39 elapsed:26:18 postfix:- (650608:tqdm_logging.py:145)
+14:08:22.786 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:17:00 elapsed:26:31 postfix:- (650608:tqdm_logging.py:145)
+14:08:35.679 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:16:44 elapsed:26:44 postfix:- (650608:tqdm_logging.py:145)
+14:08:48.580 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:16:38 elapsed:26:57 postfix:- (650608:tqdm_logging.py:145)
+14:09:01.486 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:16:37 elapsed:27:10 postfix:- (650608:tqdm_logging.py:145)
+14:09:14.188 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:16:40 elapsed:27:23 postfix:- (650608:tqdm_logging.py:145)
+14:09:27.302 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:08:36 elapsed:27:36 postfix:- (650608:tqdm_logging.py:145)
+14:09:40.190 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:13:48 elapsed:27:49 postfix:- (650608:tqdm_logging.py:145)
+14:09:53.098 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:15:18 elapsed:28:02 postfix:- (650608:tqdm_logging.py:145)
+14:10:05.991 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:15:09 elapsed:28:14 postfix:- (650608:tqdm_logging.py:145)
+14:10:18.894 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:15:01 elapsed:28:27 postfix:- (650608:tqdm_logging.py:145)
+14:10:31.803 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:15:09 elapsed:28:40 postfix:- (650608:tqdm_logging.py:145)
+14:10:44.696 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:14:33 elapsed:28:53 postfix:- (650608:tqdm_logging.py:145)
+14:10:57.598 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:14:23 elapsed:29:06 postfix:- (650608:tqdm_logging.py:145)
+14:11:10.486 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:13:52 elapsed:29:19 postfix:- (650608:tqdm_logging.py:145)
+14:11:23.372 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:13:26 elapsed:29:32 postfix:- (650608:tqdm_logging.py:145)
+14:11:36.258 [I] Progress on: 13.0kit/20.0kit rate:3.2s/it remaining:6:13:23 elapsed:29:45 postfix:- (650608:tqdm_logging.py:145)
+14:11:49.114 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:12:28 elapsed:29:58 postfix:- (650608:tqdm_logging.py:145)
+14:12:02.012 [I] Progress on: 13.1kit/20.0kit rate:3.1s/it remaining:5:57:19 elapsed:30:10 postfix:- (650608:tqdm_logging.py:145)
+14:12:14.861 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:08:14 elapsed:30:23 postfix:- (650608:tqdm_logging.py:145)
+14:12:27.723 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:10:51 elapsed:30:36 postfix:- (650608:tqdm_logging.py:145)
+14:12:40.581 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:11:20 elapsed:30:49 postfix:- (650608:tqdm_logging.py:145)
+14:12:53.435 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:11:03 elapsed:31:02 postfix:- (650608:tqdm_logging.py:145)
+14:13:06.288 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:10:56 elapsed:31:15 postfix:- (650608:tqdm_logging.py:145)
+14:13:19.131 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:10:28 elapsed:31:28 postfix:- (650608:tqdm_logging.py:145)
+14:13:31.979 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:10:17 elapsed:31:40 postfix:- (650608:tqdm_logging.py:145)
+14:13:44.821 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:10:04 elapsed:31:53 postfix:- (650608:tqdm_logging.py:145)
+14:13:57.659 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:09:38 elapsed:32:06 postfix:- (650608:tqdm_logging.py:145)
+14:14:10.498 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:09:19 elapsed:32:19 postfix:- (650608:tqdm_logging.py:145)
+14:14:23.324 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:08:55 elapsed:32:32 postfix:- (650608:tqdm_logging.py:145)
+14:14:35.967 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:09:07 elapsed:32:44 postfix:- (650608:tqdm_logging.py:145)
+14:14:49.030 [I] Progress on: 13.1kit/20.0kit rate:3.1s/it remaining:6:01:26 elapsed:32:57 postfix:- (650608:tqdm_logging.py:145)
+14:15:01.855 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:06:25 elapsed:33:10 postfix:- (650608:tqdm_logging.py:145)
+14:15:14.673 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:07:25 elapsed:33:23 postfix:- (650608:tqdm_logging.py:145)
+14:15:27.498 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:07:33 elapsed:33:36 postfix:- (650608:tqdm_logging.py:145)
+14:15:40.326 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:07:37 elapsed:33:49 postfix:- (650608:tqdm_logging.py:145)
+14:15:53.135 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:07:06 elapsed:34:02 postfix:- (650608:tqdm_logging.py:145)
+14:16:05.957 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:06:52 elapsed:34:14 postfix:- (650608:tqdm_logging.py:145)
+14:16:18.761 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:06:21 elapsed:34:27 postfix:- (650608:tqdm_logging.py:145)
+14:16:31.575 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:06:16 elapsed:34:40 postfix:- (650608:tqdm_logging.py:145)
+14:16:44.382 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:05:54 elapsed:34:53 postfix:- (650608:tqdm_logging.py:145)
+14:16:57.194 [I] Progress on: 13.1kit/20.0kit rate:3.2s/it remaining:6:05:47 elapsed:35:06 postfix:- (650608:tqdm_logging.py:145)
+14:17:09.994 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:05:25 elapsed:35:18 postfix:- (650608:tqdm_logging.py:145)
+14:17:22.832 [I] Progress on: 13.2kit/20.0kit rate:3.1s/it remaining:5:50:32 elapsed:35:31 postfix:- (650608:tqdm_logging.py:145)
+14:17:35.635 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:01:35 elapsed:35:44 postfix:- (650608:tqdm_logging.py:145)
+14:17:48.433 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:03:56 elapsed:35:57 postfix:- (650608:tqdm_logging.py:145)
+14:18:01.243 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:04:25 elapsed:36:10 postfix:- (650608:tqdm_logging.py:145)
+14:18:14.051 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:04:27 elapsed:36:22 postfix:- (650608:tqdm_logging.py:145)
+14:18:26.868 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:04:23 elapsed:36:35 postfix:- (650608:tqdm_logging.py:145)
+14:18:39.675 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:04:02 elapsed:36:48 postfix:- (650608:tqdm_logging.py:145)
+14:18:52.484 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:03:51 elapsed:37:01 postfix:- (650608:tqdm_logging.py:145)
+14:19:05.306 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:03:52 elapsed:37:14 postfix:- (650608:tqdm_logging.py:145)
+14:19:18.114 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:03:32 elapsed:37:27 postfix:- (650608:tqdm_logging.py:145)
+14:19:30.937 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:03:26 elapsed:37:39 postfix:- (650608:tqdm_logging.py:145)
+14:19:43.764 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:03:36 elapsed:37:52 postfix:- (650608:tqdm_logging.py:145)
+14:19:56.393 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:03:19 elapsed:38:05 postfix:- (650608:tqdm_logging.py:145)
+14:20:09.448 [I] Progress on: 13.2kit/20.0kit rate:3.1s/it remaining:5:56:05 elapsed:38:18 postfix:- (650608:tqdm_logging.py:145)
+14:20:22.253 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:00:44 elapsed:38:31 postfix:- (650608:tqdm_logging.py:145)
+14:20:35.083 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:02:16 elapsed:38:44 postfix:- (650608:tqdm_logging.py:145)
+14:20:47.902 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:02:13 elapsed:38:56 postfix:- (650608:tqdm_logging.py:145)
+14:21:00.741 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:02:19 elapsed:39:09 postfix:- (650608:tqdm_logging.py:145)
+14:21:13.567 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:02:05 elapsed:39:22 postfix:- (650608:tqdm_logging.py:145)
+14:21:26.401 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:01:55 elapsed:39:35 postfix:- (650608:tqdm_logging.py:145)
+14:21:39.247 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:02:08 elapsed:39:48 postfix:- (650608:tqdm_logging.py:145)
+14:21:52.073 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:01:31 elapsed:40:01 postfix:- (650608:tqdm_logging.py:145)
+14:22:04.908 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:01:17 elapsed:40:13 postfix:- (650608:tqdm_logging.py:145)
+14:22:17.737 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:01:03 elapsed:40:26 postfix:- (650608:tqdm_logging.py:145)
+14:22:30.582 [I] Progress on: 13.2kit/20.0kit rate:3.2s/it remaining:6:01:07 elapsed:40:39 postfix:- (650608:tqdm_logging.py:145)
+14:22:43.447 [I] Progress on: 13.3kit/20.0kit rate:3.1s/it remaining:5:46:19 elapsed:40:52 postfix:- (650608:tqdm_logging.py:145)
+14:22:56.292 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:57:14 elapsed:41:05 postfix:- (650608:tqdm_logging.py:145)
+14:23:09.144 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:6:00:01 elapsed:41:18 postfix:- (650608:tqdm_logging.py:145)
+14:23:21.976 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:6:00:05 elapsed:41:30 postfix:- (650608:tqdm_logging.py:145)
+14:23:34.820 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:6:00:00 elapsed:41:43 postfix:- (650608:tqdm_logging.py:145)
+14:23:47.673 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:6:00:07 elapsed:41:56 postfix:- (650608:tqdm_logging.py:145)
+14:24:00.523 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:59:50 elapsed:42:09 postfix:- (650608:tqdm_logging.py:145)
+14:24:13.388 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:6:00:07 elapsed:42:22 postfix:- (650608:tqdm_logging.py:145)
+14:24:26.229 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:59:29 elapsed:42:35 postfix:- (650608:tqdm_logging.py:145)
+14:24:39.088 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:59:20 elapsed:42:48 postfix:- (650608:tqdm_logging.py:145)
+14:24:51.952 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:59:18 elapsed:43:00 postfix:- (650608:tqdm_logging.py:145)
+14:25:04.807 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:58:54 elapsed:43:13 postfix:- (650608:tqdm_logging.py:145)
+14:25:17.469 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:58:51 elapsed:43:26 postfix:- (650608:tqdm_logging.py:145)
+14:25:30.550 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:51:31 elapsed:43:39 postfix:- (650608:tqdm_logging.py:145)
+14:25:43.413 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:56:45 elapsed:43:52 postfix:- (650608:tqdm_logging.py:145)
+14:25:56.273 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:57:46 elapsed:44:05 postfix:- (650608:tqdm_logging.py:145)
+14:26:09.137 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:57:56 elapsed:44:18 postfix:- (650608:tqdm_logging.py:145)
+14:26:21.996 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:57:53 elapsed:44:30 postfix:- (650608:tqdm_logging.py:145)
+14:26:34.839 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:57:13 elapsed:44:43 postfix:- (650608:tqdm_logging.py:145)
+14:26:47.702 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:57:21 elapsed:44:56 postfix:- (650608:tqdm_logging.py:145)
+14:27:00.566 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:57:17 elapsed:45:09 postfix:- (650608:tqdm_logging.py:145)
+14:27:13.437 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:57:06 elapsed:45:22 postfix:- (650608:tqdm_logging.py:145)
+14:27:26.306 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:56:59 elapsed:45:35 postfix:- (650608:tqdm_logging.py:145)
+14:27:39.182 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:56:52 elapsed:45:48 postfix:- (650608:tqdm_logging.py:145)
+14:27:52.063 [I] Progress on: 13.3kit/20.0kit rate:3.2s/it remaining:5:56:58 elapsed:46:01 postfix:- (650608:tqdm_logging.py:145)
+14:28:04.952 [I] Progress on: 13.4kit/20.0kit rate:3.1s/it remaining:5:41:52 elapsed:46:13 postfix:- (650608:tqdm_logging.py:145)
+14:28:17.825 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:52:47 elapsed:46:26 postfix:- (650608:tqdm_logging.py:145)
+14:28:30.682 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:54:50 elapsed:46:39 postfix:- (650608:tqdm_logging.py:145)
+14:28:43.546 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:55:15 elapsed:46:52 postfix:- (650608:tqdm_logging.py:145)
+14:28:56.400 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:55:06 elapsed:47:05 postfix:- (650608:tqdm_logging.py:145)
+14:29:09.274 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:55:16 elapsed:47:18 postfix:- (650608:tqdm_logging.py:145)
+14:29:22.157 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:55:29 elapsed:47:31 postfix:- (650608:tqdm_logging.py:145)
+14:29:35.019 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:54:51 elapsed:47:43 postfix:- (650608:tqdm_logging.py:145)
+14:29:47.889 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:54:36 elapsed:47:56 postfix:- (650608:tqdm_logging.py:145)
+14:30:00.756 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:54:35 elapsed:48:09 postfix:- (650608:tqdm_logging.py:145)
+14:30:13.629 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:54:18 elapsed:48:22 postfix:- (650608:tqdm_logging.py:145)
+14:30:26.503 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:54:09 elapsed:48:35 postfix:- (650608:tqdm_logging.py:145)
+14:30:39.189 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:54:01 elapsed:48:48 postfix:- (650608:tqdm_logging.py:145)
+14:30:52.295 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:47:00 elapsed:49:01 postfix:- (650608:tqdm_logging.py:145)
+14:31:05.165 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:51:52 elapsed:49:14 postfix:- (650608:tqdm_logging.py:145)
+14:31:18.047 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:53:08 elapsed:49:26 postfix:- (650608:tqdm_logging.py:145)
+14:31:30.927 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:53:16 elapsed:49:39 postfix:- (650608:tqdm_logging.py:145)
+14:31:43.807 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:53:07 elapsed:49:52 postfix:- (650608:tqdm_logging.py:145)
+14:31:56.689 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:52:49 elapsed:50:05 postfix:- (650608:tqdm_logging.py:145)
+14:32:09.572 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:52:36 elapsed:50:18 postfix:- (650608:tqdm_logging.py:145)
+14:32:22.457 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:52:34 elapsed:50:31 postfix:- (650608:tqdm_logging.py:145)
+14:32:35.351 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:52:27 elapsed:50:44 postfix:- (650608:tqdm_logging.py:145)
+14:32:46.823 [I] Progress on: 13.4kit/20.0kit rate:3.8s/it remaining:6:51:25 elapsed:50:55 postfix:- (650608:tqdm_logging.py:145)
+14:32:57.907 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:46:05 elapsed:51:06 postfix:- (650608:tqdm_logging.py:145)
+14:33:10.795 [I] Progress on: 13.4kit/20.0kit rate:3.2s/it remaining:5:50:17 elapsed:51:19 postfix:- (650608:tqdm_logging.py:145)
+14:33:23.749 [I] Progress on: 13.5kit/20.0kit rate:3.0s/it remaining:5:31:52 elapsed:51:32 postfix:- (650608:tqdm_logging.py:145)
+14:33:36.642 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:46:57 elapsed:51:45 postfix:- (650608:tqdm_logging.py:145)
+14:33:49.535 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:50:26 elapsed:51:58 postfix:- (650608:tqdm_logging.py:145)
+14:34:02.431 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:51:11 elapsed:52:11 postfix:- (650608:tqdm_logging.py:145)
+14:34:15.328 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:51:12 elapsed:52:24 postfix:- (650608:tqdm_logging.py:145)
+14:34:28.224 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:50:59 elapsed:52:37 postfix:- (650608:tqdm_logging.py:145)
+14:34:41.119 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:50:44 elapsed:52:50 postfix:- (650608:tqdm_logging.py:145)
+14:34:54.022 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:50:36 elapsed:53:02 postfix:- (650608:tqdm_logging.py:145)
+14:35:06.925 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:50:23 elapsed:53:15 postfix:- (650608:tqdm_logging.py:145)
+14:35:19.828 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:50:10 elapsed:53:28 postfix:- (650608:tqdm_logging.py:145)
+14:35:32.717 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:49:33 elapsed:53:41 postfix:- (650608:tqdm_logging.py:145)
+14:35:45.612 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:49:19 elapsed:53:54 postfix:- (650608:tqdm_logging.py:145)
+14:36:01.533 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:49:08 elapsed:54:10 postfix:- (650608:tqdm_logging.py:145)
+14:36:14.657 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:42:03 elapsed:54:23 postfix:- (650608:tqdm_logging.py:145)
+14:36:27.550 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:46:56 elapsed:54:36 postfix:- (650608:tqdm_logging.py:145)
+14:36:40.447 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:48:04 elapsed:54:49 postfix:- (650608:tqdm_logging.py:145)
+14:36:53.343 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:48:12 elapsed:55:02 postfix:- (650608:tqdm_logging.py:145)
+14:37:06.251 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:48:23 elapsed:55:15 postfix:- (650608:tqdm_logging.py:145)
+14:37:19.154 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:48:12 elapsed:55:28 postfix:- (650608:tqdm_logging.py:145)
+14:37:32.060 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:47:49 elapsed:55:41 postfix:- (650608:tqdm_logging.py:145)
+14:37:44.966 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:47:40 elapsed:55:53 postfix:- (650608:tqdm_logging.py:145)
+14:37:57.861 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:47:23 elapsed:56:06 postfix:- (650608:tqdm_logging.py:145)
+14:38:10.742 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:46:45 elapsed:56:19 postfix:- (650608:tqdm_logging.py:145)
+14:38:23.626 [I] Progress on: 13.5kit/20.0kit rate:3.2s/it remaining:5:46:21 elapsed:56:32 postfix:- (650608:tqdm_logging.py:145)
+14:38:36.496 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:45:52 elapsed:56:45 postfix:- (650608:tqdm_logging.py:145)
+14:38:49.393 [I] Progress on: 13.6kit/20.0kit rate:3.1s/it remaining:5:31:39 elapsed:56:58 postfix:- (650608:tqdm_logging.py:145)
+14:39:02.248 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:41:42 elapsed:57:11 postfix:- (650608:tqdm_logging.py:145)
+14:39:15.112 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:44:11 elapsed:57:24 postfix:- (650608:tqdm_logging.py:145)
+14:39:27.966 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:44:26 elapsed:57:36 postfix:- (650608:tqdm_logging.py:145)
+14:39:40.827 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:44:20 elapsed:57:49 postfix:- (650608:tqdm_logging.py:145)
+14:39:53.684 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:44:07 elapsed:58:02 postfix:- (650608:tqdm_logging.py:145)
+14:40:06.545 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:44:10 elapsed:58:15 postfix:- (650608:tqdm_logging.py:145)
+14:40:19.379 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:43:25 elapsed:58:28 postfix:- (650608:tqdm_logging.py:145)
+14:40:32.217 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:43:02 elapsed:58:41 postfix:- (650608:tqdm_logging.py:145)
+14:40:45.057 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:42:53 elapsed:58:53 postfix:- (650608:tqdm_logging.py:145)
+14:40:57.884 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:42:31 elapsed:59:06 postfix:- (650608:tqdm_logging.py:145)
+14:41:10.712 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:42:05 elapsed:59:19 postfix:- (650608:tqdm_logging.py:145)
+14:41:23.358 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:42:18 elapsed:59:32 postfix:- (650608:tqdm_logging.py:145)
+14:41:36.408 [I] Progress on: 13.6kit/20.0kit rate:3.1s/it remaining:5:35:03 elapsed:59:45 postfix:- (650608:tqdm_logging.py:145)
+14:41:49.232 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:39:48 elapsed:59:58 postfix:- (650608:tqdm_logging.py:145)
+14:42:02.055 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:40:48 elapsed:1:00:10 postfix:- (650608:tqdm_logging.py:145)
+14:42:14.885 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:41:11 elapsed:1:00:23 postfix:- (650608:tqdm_logging.py:145)
+14:42:27.698 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:40:42 elapsed:1:00:36 postfix:- (650608:tqdm_logging.py:145)
+14:42:40.518 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:40:24 elapsed:1:00:49 postfix:- (650608:tqdm_logging.py:145)
+14:42:53.328 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:40:05 elapsed:1:01:02 postfix:- (650608:tqdm_logging.py:145)
+14:43:06.144 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:40:00 elapsed:1:01:15 postfix:- (650608:tqdm_logging.py:145)
+14:43:18.946 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:39:32 elapsed:1:01:27 postfix:- (650608:tqdm_logging.py:145)
+14:43:31.751 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:39:15 elapsed:1:01:40 postfix:- (650608:tqdm_logging.py:145)
+14:43:44.565 [I] Progress on: 13.6kit/20.0kit rate:3.2s/it remaining:5:39:04 elapsed:1:01:53 postfix:- (650608:tqdm_logging.py:145)
+14:43:57.372 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:38:49 elapsed:1:02:06 postfix:- (650608:tqdm_logging.py:145)
+14:44:10.221 [I] Progress on: 13.7kit/20.0kit rate:3.1s/it remaining:5:25:19 elapsed:1:02:19 postfix:- (650608:tqdm_logging.py:145)
+14:44:23.019 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:35:03 elapsed:1:02:31 postfix:- (650608:tqdm_logging.py:145)
+14:44:35.824 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:37:13 elapsed:1:02:44 postfix:- (650608:tqdm_logging.py:145)
+14:44:48.635 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:37:50 elapsed:1:02:57 postfix:- (650608:tqdm_logging.py:145)
+14:45:01.433 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:37:36 elapsed:1:03:10 postfix:- (650608:tqdm_logging.py:145)
+14:45:14.235 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:37:19 elapsed:1:03:23 postfix:- (650608:tqdm_logging.py:145)
+14:45:27.043 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:37:14 elapsed:1:03:35 postfix:- (650608:tqdm_logging.py:145)
+14:45:39.852 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:37:14 elapsed:1:03:48 postfix:- (650608:tqdm_logging.py:145)
+14:45:52.656 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:36:55 elapsed:1:04:01 postfix:- (650608:tqdm_logging.py:145)
+14:46:05.471 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:36:46 elapsed:1:04:14 postfix:- (650608:tqdm_logging.py:145)
+14:46:18.291 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:36:44 elapsed:1:04:27 postfix:- (650608:tqdm_logging.py:145)
+14:46:31.110 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:36:35 elapsed:1:04:40 postfix:- (650608:tqdm_logging.py:145)
+14:46:43.736 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:36:40 elapsed:1:04:52 postfix:- (650608:tqdm_logging.py:145)
+14:46:56.779 [I] Progress on: 13.7kit/20.0kit rate:3.1s/it remaining:5:29:26 elapsed:1:05:05 postfix:- (650608:tqdm_logging.py:145)
+14:47:09.613 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:34:42 elapsed:1:05:18 postfix:- (650608:tqdm_logging.py:145)
+14:47:22.432 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:35:24 elapsed:1:05:31 postfix:- (650608:tqdm_logging.py:145)
+14:47:35.257 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:35:27 elapsed:1:05:44 postfix:- (650608:tqdm_logging.py:145)
+14:47:48.090 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:35:41 elapsed:1:05:57 postfix:- (650608:tqdm_logging.py:145)
+14:48:00.914 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:35:22 elapsed:1:06:09 postfix:- (650608:tqdm_logging.py:145)
+14:48:13.739 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:34:59 elapsed:1:06:22 postfix:- (650608:tqdm_logging.py:145)
+14:48:26.575 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:35:03 elapsed:1:06:35 postfix:- (650608:tqdm_logging.py:145)
+14:48:39.397 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:34:39 elapsed:1:06:48 postfix:- (650608:tqdm_logging.py:145)
+14:48:52.222 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:34:16 elapsed:1:07:01 postfix:- (650608:tqdm_logging.py:145)
+14:49:05.058 [I] Progress on: 13.7kit/20.0kit rate:3.2s/it remaining:5:34:21 elapsed:1:07:14 postfix:- (650608:tqdm_logging.py:145)
+14:49:17.893 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:34:07 elapsed:1:07:26 postfix:- (650608:tqdm_logging.py:145)
+14:49:30.764 [I] Progress on: 13.8kit/20.0kit rate:3.1s/it remaining:5:20:38 elapsed:1:07:39 postfix:- (650608:tqdm_logging.py:145)
+14:49:43.601 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:30:33 elapsed:1:07:52 postfix:- (650608:tqdm_logging.py:145)
+14:49:56.450 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:33:04 elapsed:1:08:05 postfix:- (650608:tqdm_logging.py:145)
+14:50:09.294 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:33:34 elapsed:1:08:18 postfix:- (650608:tqdm_logging.py:145)
+14:50:22.142 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:33:25 elapsed:1:08:31 postfix:- (650608:tqdm_logging.py:145)
+14:50:34.990 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:33:13 elapsed:1:08:43 postfix:- (650608:tqdm_logging.py:145)
+14:50:47.848 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:33:13 elapsed:1:08:56 postfix:- (650608:tqdm_logging.py:145)
+14:51:00.704 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:33:11 elapsed:1:09:09 postfix:- (650608:tqdm_logging.py:145)
+14:51:13.545 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:32:38 elapsed:1:09:22 postfix:- (650608:tqdm_logging.py:145)
+14:51:26.399 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:32:28 elapsed:1:09:35 postfix:- (650608:tqdm_logging.py:145)
+14:51:39.257 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:32:25 elapsed:1:09:48 postfix:- (650608:tqdm_logging.py:145)
+14:51:52.108 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:32:07 elapsed:1:10:01 postfix:- (650608:tqdm_logging.py:145)
+14:52:04.778 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:32:12 elapsed:1:10:13 postfix:- (650608:tqdm_logging.py:145)
+14:52:17.854 [I] Progress on: 13.8kit/20.0kit rate:3.1s/it remaining:5:25:10 elapsed:1:10:26 postfix:- (650608:tqdm_logging.py:145)
+14:52:30.710 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:29:53 elapsed:1:10:39 postfix:- (650608:tqdm_logging.py:145)
+14:52:43.575 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:31:06 elapsed:1:10:52 postfix:- (650608:tqdm_logging.py:145)
+14:52:56.435 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:31:04 elapsed:1:11:05 postfix:- (650608:tqdm_logging.py:145)
+14:53:09.298 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:31:04 elapsed:1:11:18 postfix:- (650608:tqdm_logging.py:145)
+14:53:22.162 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:30:50 elapsed:1:11:31 postfix:- (650608:tqdm_logging.py:145)
+14:53:35.036 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:30:58 elapsed:1:11:43 postfix:- (650608:tqdm_logging.py:145)
+14:53:47.897 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:30:36 elapsed:1:11:56 postfix:- (650608:tqdm_logging.py:145)
+14:54:00.759 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:30:10 elapsed:1:12:09 postfix:- (650608:tqdm_logging.py:145)
+14:54:13.631 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:30:16 elapsed:1:12:22 postfix:- (650608:tqdm_logging.py:145)
+14:54:26.489 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:29:51 elapsed:1:12:35 postfix:- (650608:tqdm_logging.py:145)
+14:54:39.357 [I] Progress on: 13.8kit/20.0kit rate:3.2s/it remaining:5:29:38 elapsed:1:12:48 postfix:- (650608:tqdm_logging.py:145)
+14:54:52.252 [I] Progress on: 13.9kit/20.0kit rate:3.1s/it remaining:5:16:08 elapsed:1:13:01 postfix:- (650608:tqdm_logging.py:145)
+14:55:05.120 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:25:59 elapsed:1:13:14 postfix:- (650608:tqdm_logging.py:145)
+14:55:17.987 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:28:11 elapsed:1:13:26 postfix:- (650608:tqdm_logging.py:145)
+14:55:30.861 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:28:52 elapsed:1:13:39 postfix:- (650608:tqdm_logging.py:145)
+14:55:43.721 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:28:36 elapsed:1:13:52 postfix:- (650608:tqdm_logging.py:145)
+14:55:56.589 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:28:20 elapsed:1:14:05 postfix:- (650608:tqdm_logging.py:145)
+14:56:09.468 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:28:27 elapsed:1:14:18 postfix:- (650608:tqdm_logging.py:145)
+14:56:22.329 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:27:55 elapsed:1:14:31 postfix:- (650608:tqdm_logging.py:145)
+14:56:35.187 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:27:30 elapsed:1:14:44 postfix:- (650608:tqdm_logging.py:145)
+14:56:48.052 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:27:28 elapsed:1:14:56 postfix:- (650608:tqdm_logging.py:145)
+14:57:00.910 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:27:11 elapsed:1:15:09 postfix:- (650608:tqdm_logging.py:145)
+14:57:13.782 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:27:10 elapsed:1:15:22 postfix:- (650608:tqdm_logging.py:145)
+14:57:26.461 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:27:07 elapsed:1:15:35 postfix:- (650608:tqdm_logging.py:145)
+14:57:39.549 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:20:13 elapsed:1:15:48 postfix:- (650608:tqdm_logging.py:145)
+14:57:52.431 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:25:12 elapsed:1:16:01 postfix:- (650608:tqdm_logging.py:145)
+14:58:05.291 [I] Progress on: 13.9kit/20.0kit rate:3.1s/it remaining:5:17:33 elapsed:1:16:14 postfix:- (650608:tqdm_logging.py:145)
+14:58:18.169 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:23:56 elapsed:1:16:27 postfix:- (650608:tqdm_logging.py:145)
+14:58:31.052 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:25:22 elapsed:1:16:39 postfix:- (650608:tqdm_logging.py:145)
+14:58:43.928 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:25:24 elapsed:1:16:52 postfix:- (650608:tqdm_logging.py:145)
+14:58:56.807 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:25:10 elapsed:1:17:05 postfix:- (650608:tqdm_logging.py:145)
+14:59:09.697 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:25:12 elapsed:1:17:18 postfix:- (650608:tqdm_logging.py:145)
+14:59:22.581 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:25:04 elapsed:1:17:31 postfix:- (650608:tqdm_logging.py:145)
+14:59:35.462 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:24:41 elapsed:1:17:44 postfix:- (650608:tqdm_logging.py:145)
+14:59:48.358 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:24:42 elapsed:1:17:57 postfix:- (650608:tqdm_logging.py:145)
+15:00:01.246 [I] Progress on: 13.9kit/20.0kit rate:3.2s/it remaining:5:24:24 elapsed:1:18:10 postfix:- (650608:tqdm_logging.py:145)
+15:00:14.166 [I] Progress on: 14.0kit/20.0kit rate:3.1s/it remaining:5:11:09 elapsed:1:18:23 postfix:- (650608:tqdm_logging.py:145)
+15:00:27.053 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:20:46 elapsed:1:18:35 postfix:- (650608:tqdm_logging.py:145)
+15:00:39.947 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:23:04 elapsed:1:18:48 postfix:- (650608:tqdm_logging.py:145)
+15:00:52.836 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:23:23 elapsed:1:19:01 postfix:- (650608:tqdm_logging.py:145)
+15:01:05.733 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:23:25 elapsed:1:19:14 postfix:- (650608:tqdm_logging.py:145)
+15:01:18.625 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:23:10 elapsed:1:19:27 postfix:- (650608:tqdm_logging.py:145)
+15:01:31.520 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:23:00 elapsed:1:19:40 postfix:- (650608:tqdm_logging.py:145)
+15:01:44.416 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:22:45 elapsed:1:19:53 postfix:- (650608:tqdm_logging.py:145)
+15:01:57.317 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:22:41 elapsed:1:20:06 postfix:- (650608:tqdm_logging.py:145)
+15:02:10.218 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:22:40 elapsed:1:20:19 postfix:- (650608:tqdm_logging.py:145)
+15:02:23.106 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:22:08 elapsed:1:20:32 postfix:- (650608:tqdm_logging.py:145)
+15:02:36.014 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:22:10 elapsed:1:20:44 postfix:- (650608:tqdm_logging.py:145)
+15:02:48.736 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:23:33 elapsed:1:20:57 postfix:- (650608:tqdm_logging.py:145)
+15:03:01.838 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:15:20 elapsed:1:21:10 postfix:- (650608:tqdm_logging.py:145)
+15:03:14.732 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:19:40 elapsed:1:21:23 postfix:- (650608:tqdm_logging.py:145)
+15:03:27.637 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:20:50 elapsed:1:21:36 postfix:- (650608:tqdm_logging.py:145)
+15:03:40.540 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:21:01 elapsed:1:21:49 postfix:- (650608:tqdm_logging.py:145)
+15:03:53.437 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:20:44 elapsed:1:22:02 postfix:- (650608:tqdm_logging.py:145)
+15:04:06.339 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:20:31 elapsed:1:22:15 postfix:- (650608:tqdm_logging.py:145)
+15:04:19.248 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:20:32 elapsed:1:22:28 postfix:- (650608:tqdm_logging.py:145)
+15:04:32.145 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:20:11 elapsed:1:22:41 postfix:- (650608:tqdm_logging.py:145)
+15:04:45.045 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:19:51 elapsed:1:22:53 postfix:- (650608:tqdm_logging.py:145)
+15:04:57.951 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:19:50 elapsed:1:23:06 postfix:- (650608:tqdm_logging.py:145)
+15:05:10.863 [I] Progress on: 14.0kit/20.0kit rate:3.2s/it remaining:5:19:50 elapsed:1:23:19 postfix:- (650608:tqdm_logging.py:145)
+15:05:23.763 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:19:26 elapsed:1:23:32 postfix:- (650608:tqdm_logging.py:145)
+15:05:36.704 [I] Progress on: 14.1kit/20.0kit rate:3.1s/it remaining:5:06:22 elapsed:1:23:45 postfix:- (650608:tqdm_logging.py:145)
+15:05:49.605 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:15:50 elapsed:1:23:58 postfix:- (650608:tqdm_logging.py:145)
+15:06:02.498 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:17:45 elapsed:1:24:11 postfix:- (650608:tqdm_logging.py:145)
+15:06:15.394 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:18:07 elapsed:1:24:24 postfix:- (650608:tqdm_logging.py:145)
+15:06:28.277 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:17:50 elapsed:1:24:37 postfix:- (650608:tqdm_logging.py:145)
+15:06:41.155 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:17:30 elapsed:1:24:50 postfix:- (650608:tqdm_logging.py:145)
+15:06:54.030 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:17:12 elapsed:1:25:02 postfix:- (650608:tqdm_logging.py:145)
+15:07:06.892 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:16:44 elapsed:1:25:15 postfix:- (650608:tqdm_logging.py:145)
+15:07:19.747 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:16:16 elapsed:1:25:28 postfix:- (650608:tqdm_logging.py:145)
+15:07:32.603 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:16:03 elapsed:1:25:41 postfix:- (650608:tqdm_logging.py:145)
+15:07:45.458 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:15:53 elapsed:1:25:54 postfix:- (650608:tqdm_logging.py:145)
+15:07:58.307 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:15:33 elapsed:1:26:07 postfix:- (650608:tqdm_logging.py:145)
+15:08:10.977 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:16:47 elapsed:1:26:19 postfix:- (650608:tqdm_logging.py:145)
+15:08:24.013 [I] Progress on: 14.1kit/20.0kit rate:3.1s/it remaining:5:08:45 elapsed:1:26:32 postfix:- (650608:tqdm_logging.py:145)
+15:08:36.847 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:13:04 elapsed:1:26:45 postfix:- (650608:tqdm_logging.py:145)
+15:08:49.687 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:14:00 elapsed:1:26:58 postfix:- (650608:tqdm_logging.py:145)
+15:09:02.520 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:13:58 elapsed:1:27:11 postfix:- (650608:tqdm_logging.py:145)
+15:09:15.357 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:13:52 elapsed:1:27:24 postfix:- (650608:tqdm_logging.py:145)
+15:09:28.174 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:13:22 elapsed:1:27:37 postfix:- (650608:tqdm_logging.py:145)
+15:09:41.006 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:13:16 elapsed:1:27:49 postfix:- (650608:tqdm_logging.py:145)
+15:09:53.827 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:12:54 elapsed:1:28:02 postfix:- (650608:tqdm_logging.py:145)
+15:10:06.649 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:12:40 elapsed:1:28:15 postfix:- (650608:tqdm_logging.py:145)
+15:10:19.465 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:12:16 elapsed:1:28:28 postfix:- (650608:tqdm_logging.py:145)
+15:10:32.281 [I] Progress on: 14.1kit/20.0kit rate:3.2s/it remaining:5:12:05 elapsed:1:28:41 postfix:- (650608:tqdm_logging.py:145)
+15:10:45.104 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:12:01 elapsed:1:28:54 postfix:- (650608:tqdm_logging.py:145)
+15:10:57.949 [I] Progress on: 14.2kit/20.0kit rate:3.1s/it remaining:4:59:08 elapsed:1:29:06 postfix:- (650608:tqdm_logging.py:145)
+15:11:10.765 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:08:28 elapsed:1:29:19 postfix:- (650608:tqdm_logging.py:145)
+15:11:23.574 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:10:20 elapsed:1:29:32 postfix:- (650608:tqdm_logging.py:145)
+15:11:36.382 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:10:41 elapsed:1:29:45 postfix:- (650608:tqdm_logging.py:145)
+15:11:49.186 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:10:36 elapsed:1:29:58 postfix:- (650608:tqdm_logging.py:145)
+15:12:01.992 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:10:22 elapsed:1:30:10 postfix:- (650608:tqdm_logging.py:145)
+15:12:14.808 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:10:19 elapsed:1:30:23 postfix:- (650608:tqdm_logging.py:145)
+15:12:27.614 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:09:55 elapsed:1:30:36 postfix:- (650608:tqdm_logging.py:145)
+15:12:40.428 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:09:53 elapsed:1:30:49 postfix:- (650608:tqdm_logging.py:145)
+15:12:53.239 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:09:46 elapsed:1:31:02 postfix:- (650608:tqdm_logging.py:145)
+15:13:06.055 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:09:30 elapsed:1:31:14 postfix:- (650608:tqdm_logging.py:145)
+15:13:18.877 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:09:22 elapsed:1:31:27 postfix:- (650608:tqdm_logging.py:145)
+15:13:31.522 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:10:41 elapsed:1:31:40 postfix:- (650608:tqdm_logging.py:145)
+15:13:44.535 [I] Progress on: 14.2kit/20.0kit rate:3.1s/it remaining:5:02:45 elapsed:1:31:53 postfix:- (650608:tqdm_logging.py:145)
+15:13:57.362 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:07:20 elapsed:1:32:06 postfix:- (650608:tqdm_logging.py:145)
+15:14:10.195 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:08:31 elapsed:1:32:19 postfix:- (650608:tqdm_logging.py:145)
+15:14:23.023 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:08:28 elapsed:1:32:31 postfix:- (650608:tqdm_logging.py:145)
+15:14:35.853 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:08:20 elapsed:1:32:44 postfix:- (650608:tqdm_logging.py:145)
+15:14:48.682 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:08:08 elapsed:1:32:57 postfix:- (650608:tqdm_logging.py:145)
+15:15:01.508 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:07:47 elapsed:1:33:10 postfix:- (650608:tqdm_logging.py:145)
+15:15:14.351 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:08:00 elapsed:1:33:23 postfix:- (650608:tqdm_logging.py:145)
+15:15:27.189 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:07:47 elapsed:1:33:36 postfix:- (650608:tqdm_logging.py:145)
+15:15:40.027 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:07:31 elapsed:1:33:48 postfix:- (650608:tqdm_logging.py:145)
+15:15:52.867 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:07:28 elapsed:1:34:01 postfix:- (650608:tqdm_logging.py:145)
+15:16:05.702 [I] Progress on: 14.2kit/20.0kit rate:3.2s/it remaining:5:07:06 elapsed:1:34:14 postfix:- (650608:tqdm_logging.py:145)
+15:16:18.580 [I] Progress on: 14.3kit/20.0kit rate:3.1s/it remaining:4:54:43 elapsed:1:34:27 postfix:- (650608:tqdm_logging.py:145)
+15:16:31.419 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:03:46 elapsed:1:34:40 postfix:- (650608:tqdm_logging.py:145)
+15:16:44.261 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:05:48 elapsed:1:34:53 postfix:- (650608:tqdm_logging.py:145)
+15:16:57.109 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:06:16 elapsed:1:35:06 postfix:- (650608:tqdm_logging.py:145)
+15:17:09.954 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:06:10 elapsed:1:35:18 postfix:- (650608:tqdm_logging.py:145)
+15:17:22.803 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:06:02 elapsed:1:35:31 postfix:- (650608:tqdm_logging.py:145)
+15:17:35.652 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:05:50 elapsed:1:35:44 postfix:- (650608:tqdm_logging.py:145)
+15:17:48.504 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:05:41 elapsed:1:35:57 postfix:- (650608:tqdm_logging.py:145)
+15:18:01.357 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:05:26 elapsed:1:36:10 postfix:- (650608:tqdm_logging.py:145)
+15:18:14.214 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:05:24 elapsed:1:36:23 postfix:- (650608:tqdm_logging.py:145)
+15:18:27.067 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:05:05 elapsed:1:36:36 postfix:- (650608:tqdm_logging.py:145)
+15:18:39.926 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:04:55 elapsed:1:36:48 postfix:- (650608:tqdm_logging.py:145)
+15:18:52.615 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:06:16 elapsed:1:37:01 postfix:- (650608:tqdm_logging.py:145)
+15:19:05.661 [I] Progress on: 14.3kit/20.0kit rate:3.1s/it remaining:4:58:22 elapsed:1:37:14 postfix:- (650608:tqdm_logging.py:145)
+15:19:18.531 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:03:05 elapsed:1:37:27 postfix:- (650608:tqdm_logging.py:145)
+15:19:31.388 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:03:49 elapsed:1:37:40 postfix:- (650608:tqdm_logging.py:145)
+15:19:44.242 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:03:44 elapsed:1:37:53 postfix:- (650608:tqdm_logging.py:145)
+15:19:57.110 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:03:53 elapsed:1:38:06 postfix:- (650608:tqdm_logging.py:145)
+15:20:09.973 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:03:40 elapsed:1:38:18 postfix:- (650608:tqdm_logging.py:145)
+15:20:22.837 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:03:27 elapsed:1:38:31 postfix:- (650608:tqdm_logging.py:145)
+15:20:35.694 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:03:03 elapsed:1:38:44 postfix:- (650608:tqdm_logging.py:145)
+15:20:48.560 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:03:04 elapsed:1:38:57 postfix:- (650608:tqdm_logging.py:145)
+15:21:01.425 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:02:52 elapsed:1:39:10 postfix:- (650608:tqdm_logging.py:145)
+15:21:14.287 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:02:33 elapsed:1:39:23 postfix:- (650608:tqdm_logging.py:145)
+15:21:27.147 [I] Progress on: 14.3kit/20.0kit rate:3.2s/it remaining:5:02:13 elapsed:1:39:36 postfix:- (650608:tqdm_logging.py:145)
+15:21:40.050 [I] Progress on: 14.4kit/20.0kit rate:3.1s/it remaining:4:50:10 elapsed:1:39:48 postfix:- (650608:tqdm_logging.py:145)
+15:21:52.915 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:59:05 elapsed:1:40:01 postfix:- (650608:tqdm_logging.py:145)
+15:22:05.782 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:5:01:01 elapsed:1:40:14 postfix:- (650608:tqdm_logging.py:145)
+15:22:18.655 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:5:01:27 elapsed:1:40:27 postfix:- (650608:tqdm_logging.py:145)
+15:22:31.523 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:5:01:16 elapsed:1:40:40 postfix:- (650608:tqdm_logging.py:145)
+15:22:44.387 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:5:01:09 elapsed:1:40:53 postfix:- (650608:tqdm_logging.py:145)
+15:22:57.248 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:5:00:52 elapsed:1:41:06 postfix:- (650608:tqdm_logging.py:145)
+15:23:08.636 [I] Progress on: 14.4kit/20.0kit rate:3.7s/it remaining:5:49:37 elapsed:1:41:17 postfix:- (650608:tqdm_logging.py:145)
+15:23:19.835 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:57:34 elapsed:1:41:28 postfix:- (650608:tqdm_logging.py:145)
+15:23:32.701 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:5:00:43 elapsed:1:41:41 postfix:- (650608:tqdm_logging.py:145)
+15:23:45.575 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:5:01:19 elapsed:1:41:54 postfix:- (650608:tqdm_logging.py:145)
+15:23:58.458 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:5:01:38 elapsed:1:42:07 postfix:- (650608:tqdm_logging.py:145)
+15:24:14.330 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:5:00:36 elapsed:1:42:23 postfix:- (650608:tqdm_logging.py:145)
+15:24:27.455 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:53:47 elapsed:1:42:36 postfix:- (650608:tqdm_logging.py:145)
+15:24:40.329 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:57:50 elapsed:1:42:49 postfix:- (650608:tqdm_logging.py:145)
+15:24:53.215 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:58:55 elapsed:1:43:02 postfix:- (650608:tqdm_logging.py:145)
+15:25:06.109 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:59:22 elapsed:1:43:15 postfix:- (650608:tqdm_logging.py:145)
+15:25:18.991 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:59:08 elapsed:1:43:27 postfix:- (650608:tqdm_logging.py:145)
+15:25:31.888 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:59:15 elapsed:1:43:40 postfix:- (650608:tqdm_logging.py:145)
+15:25:44.770 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:58:54 elapsed:1:43:53 postfix:- (650608:tqdm_logging.py:145)
+15:25:57.652 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:58:34 elapsed:1:44:06 postfix:- (650608:tqdm_logging.py:145)
+15:26:10.543 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:58:31 elapsed:1:44:19 postfix:- (650608:tqdm_logging.py:145)
+15:26:23.430 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:58:13 elapsed:1:44:32 postfix:- (650608:tqdm_logging.py:145)
+15:26:36.321 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:58:05 elapsed:1:44:45 postfix:- (650608:tqdm_logging.py:145)
+15:26:49.225 [I] Progress on: 14.4kit/20.0kit rate:3.2s/it remaining:4:58:12 elapsed:1:44:58 postfix:- (650608:tqdm_logging.py:145)
+15:27:02.124 [I] Progress on: 14.5kit/20.0kit rate:3.1s/it remaining:4:45:29 elapsed:1:45:11 postfix:- (650608:tqdm_logging.py:145)
+15:27:15.011 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:54:29 elapsed:1:45:23 postfix:- (650608:tqdm_logging.py:145)
+15:27:27.908 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:56:37 elapsed:1:45:36 postfix:- (650608:tqdm_logging.py:145)
+15:27:40.802 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:56:52 elapsed:1:45:49 postfix:- (650608:tqdm_logging.py:145)
+15:27:53.695 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:56:51 elapsed:1:46:02 postfix:- (650608:tqdm_logging.py:145)
+15:28:06.590 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:56:39 elapsed:1:46:15 postfix:- (650608:tqdm_logging.py:145)
+15:28:19.494 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:56:45 elapsed:1:46:28 postfix:- (650608:tqdm_logging.py:145)
+15:28:32.385 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:56:20 elapsed:1:46:41 postfix:- (650608:tqdm_logging.py:145)
+15:28:45.280 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:55:57 elapsed:1:46:54 postfix:- (650608:tqdm_logging.py:145)
+15:28:58.178 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:55:53 elapsed:1:47:07 postfix:- (650608:tqdm_logging.py:145)
+15:29:11.074 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:55:44 elapsed:1:47:20 postfix:- (650608:tqdm_logging.py:145)
+15:29:23.964 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:55:23 elapsed:1:47:32 postfix:- (650608:tqdm_logging.py:145)
+15:29:36.668 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:55:34 elapsed:1:47:45 postfix:- (650608:tqdm_logging.py:145)
+15:29:49.805 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:49:14 elapsed:1:47:58 postfix:- (650608:tqdm_logging.py:145)
+15:30:02.710 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:53:37 elapsed:1:48:11 postfix:- (650608:tqdm_logging.py:145)
+15:30:15.607 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:54:23 elapsed:1:48:24 postfix:- (650608:tqdm_logging.py:145)
+15:30:28.502 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:54:19 elapsed:1:48:37 postfix:- (650608:tqdm_logging.py:145)
+15:30:41.391 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:54:01 elapsed:1:48:50 postfix:- (650608:tqdm_logging.py:145)
+15:30:54.291 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:53:58 elapsed:1:49:03 postfix:- (650608:tqdm_logging.py:145)
+15:31:07.216 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:54:33 elapsed:1:49:16 postfix:- (650608:tqdm_logging.py:145)
+15:31:20.114 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:54:17 elapsed:1:49:29 postfix:- (650608:tqdm_logging.py:145)
+15:31:33.017 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:54:08 elapsed:1:49:41 postfix:- (650608:tqdm_logging.py:145)
+15:31:45.911 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:53:48 elapsed:1:49:54 postfix:- (650608:tqdm_logging.py:145)
+15:31:58.802 [I] Progress on: 14.5kit/20.0kit rate:3.2s/it remaining:4:53:32 elapsed:1:50:07 postfix:- (650608:tqdm_logging.py:145)
+15:32:11.680 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:52:59 elapsed:1:50:20 postfix:- (650608:tqdm_logging.py:145)
+15:32:24.571 [I] Progress on: 14.6kit/20.0kit rate:3.1s/it remaining:4:40:38 elapsed:1:50:33 postfix:- (650608:tqdm_logging.py:145)
+15:32:37.443 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:49:36 elapsed:1:50:46 postfix:- (650608:tqdm_logging.py:145)
+15:32:50.302 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:51:16 elapsed:1:50:59 postfix:- (650608:tqdm_logging.py:145)
+15:33:03.169 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:51:31 elapsed:1:51:12 postfix:- (650608:tqdm_logging.py:145)
+15:33:16.025 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:51:16 elapsed:1:51:24 postfix:- (650608:tqdm_logging.py:145)
+15:33:28.876 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:50:59 elapsed:1:51:37 postfix:- (650608:tqdm_logging.py:145)
+15:33:41.722 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:50:30 elapsed:1:51:50 postfix:- (650608:tqdm_logging.py:145)
+15:33:54.571 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:50:23 elapsed:1:52:03 postfix:- (650608:tqdm_logging.py:145)
+15:34:07.424 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:50:28 elapsed:1:52:16 postfix:- (650608:tqdm_logging.py:145)
+15:34:20.266 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:50:05 elapsed:1:52:29 postfix:- (650608:tqdm_logging.py:145)
+15:34:33.102 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:49:32 elapsed:1:52:42 postfix:- (650608:tqdm_logging.py:145)
+15:34:45.956 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:49:41 elapsed:1:52:54 postfix:- (650608:tqdm_logging.py:145)
+15:34:58.565 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:48:41 elapsed:1:53:07 postfix:- (650608:tqdm_logging.py:145)
+15:35:11.631 [I] Progress on: 14.6kit/20.0kit rate:3.1s/it remaining:4:43:00 elapsed:1:53:20 postfix:- (650608:tqdm_logging.py:145)
+15:35:24.463 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:47:22 elapsed:1:53:33 postfix:- (650608:tqdm_logging.py:145)
+15:35:37.283 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:47:57 elapsed:1:53:46 postfix:- (650608:tqdm_logging.py:145)
+15:35:50.103 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:47:44 elapsed:1:53:59 postfix:- (650608:tqdm_logging.py:145)
+15:36:02.935 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:48:00 elapsed:1:54:11 postfix:- (650608:tqdm_logging.py:145)
+15:36:15.736 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:47:19 elapsed:1:54:24 postfix:- (650608:tqdm_logging.py:145)
+15:36:28.551 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:47:08 elapsed:1:54:37 postfix:- (650608:tqdm_logging.py:145)
+15:36:41.370 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:46:57 elapsed:1:54:50 postfix:- (650608:tqdm_logging.py:145)
+15:36:54.184 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:46:47 elapsed:1:55:03 postfix:- (650608:tqdm_logging.py:145)
+15:37:06.989 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:46:16 elapsed:1:55:15 postfix:- (650608:tqdm_logging.py:145)
+15:37:19.792 [I] Progress on: 14.6kit/20.0kit rate:3.2s/it remaining:4:46:02 elapsed:1:55:28 postfix:- (650608:tqdm_logging.py:145)
+15:37:32.596 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:45:55 elapsed:1:55:41 postfix:- (650608:tqdm_logging.py:145)
+15:37:45.406 [I] Progress on: 14.7kit/20.0kit rate:3.1s/it remaining:4:33:50 elapsed:1:55:54 postfix:- (650608:tqdm_logging.py:145)
+15:37:58.209 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:42:36 elapsed:1:56:07 postfix:- (650608:tqdm_logging.py:145)
+15:38:11.007 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:44:26 elapsed:1:56:19 postfix:- (650608:tqdm_logging.py:145)
+15:38:23.799 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:44:33 elapsed:1:56:32 postfix:- (650608:tqdm_logging.py:145)
+15:38:36.605 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:44:46 elapsed:1:56:45 postfix:- (650608:tqdm_logging.py:145)
+15:38:49.395 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:44:27 elapsed:1:56:58 postfix:- (650608:tqdm_logging.py:145)
+15:39:02.198 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:44:14 elapsed:1:57:11 postfix:- (650608:tqdm_logging.py:145)
+15:39:15.011 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:44:18 elapsed:1:57:23 postfix:- (650608:tqdm_logging.py:145)
+15:39:27.808 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:43:54 elapsed:1:57:36 postfix:- (650608:tqdm_logging.py:145)
+15:39:40.623 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:43:51 elapsed:1:57:49 postfix:- (650608:tqdm_logging.py:145)
+15:39:53.448 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:44:01 elapsed:1:58:02 postfix:- (650608:tqdm_logging.py:145)
+15:40:06.249 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:43:20 elapsed:1:58:15 postfix:- (650608:tqdm_logging.py:145)
+15:40:18.862 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:43:13 elapsed:1:58:27 postfix:- (650608:tqdm_logging.py:145)
+15:40:31.914 [I] Progress on: 14.7kit/20.0kit rate:3.1s/it remaining:4:37:20 elapsed:1:58:40 postfix:- (650608:tqdm_logging.py:145)
+15:40:44.741 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:41:14 elapsed:1:58:53 postfix:- (650608:tqdm_logging.py:145)
+15:40:57.582 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:42:21 elapsed:1:59:06 postfix:- (650608:tqdm_logging.py:145)
+15:41:10.422 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:42:35 elapsed:1:59:19 postfix:- (650608:tqdm_logging.py:145)
+15:41:23.246 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:42:02 elapsed:1:59:32 postfix:- (650608:tqdm_logging.py:145)
+15:41:36.084 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:41:55 elapsed:1:59:45 postfix:- (650608:tqdm_logging.py:145)
+15:41:48.933 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:42:05 elapsed:1:59:57 postfix:- (650608:tqdm_logging.py:145)
+15:42:01.771 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:41:51 elapsed:2:00:10 postfix:- (650608:tqdm_logging.py:145)
+15:42:14.598 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:41:17 elapsed:2:00:23 postfix:- (650608:tqdm_logging.py:145)
+15:42:27.439 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:41:12 elapsed:2:00:36 postfix:- (650608:tqdm_logging.py:145)
+15:42:40.289 [I] Progress on: 14.7kit/20.0kit rate:3.2s/it remaining:4:41:13 elapsed:2:00:49 postfix:- (650608:tqdm_logging.py:145)
+15:42:53.125 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:40:48 elapsed:2:01:02 postfix:- (650608:tqdm_logging.py:145)
+15:43:05.995 [I] Progress on: 14.8kit/20.0kit rate:3.1s/it remaining:4:29:22 elapsed:2:01:14 postfix:- (650608:tqdm_logging.py:145)
+15:43:18.831 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:37:42 elapsed:2:01:27 postfix:- (650608:tqdm_logging.py:145)
+15:43:31.677 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:39:33 elapsed:2:01:40 postfix:- (650608:tqdm_logging.py:145)
+15:43:44.533 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:40:09 elapsed:2:01:53 postfix:- (650608:tqdm_logging.py:145)
+15:43:57.372 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:39:46 elapsed:2:02:06 postfix:- (650608:tqdm_logging.py:145)
+15:44:10.222 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:39:37 elapsed:2:02:19 postfix:- (650608:tqdm_logging.py:145)
+15:44:23.073 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:39:34 elapsed:2:02:32 postfix:- (650608:tqdm_logging.py:145)
+15:44:35.924 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:39:20 elapsed:2:02:44 postfix:- (650608:tqdm_logging.py:145)
+15:44:48.790 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:39:17 elapsed:2:02:57 postfix:- (650608:tqdm_logging.py:145)
+15:45:01.638 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:38:56 elapsed:2:03:10 postfix:- (650608:tqdm_logging.py:145)
+15:45:14.478 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:38:29 elapsed:2:03:23 postfix:- (650608:tqdm_logging.py:145)
+15:45:27.332 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:38:27 elapsed:2:03:36 postfix:- (650608:tqdm_logging.py:145)
+15:45:39.990 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:38:13 elapsed:2:03:48 postfix:- (650608:tqdm_logging.py:145)
+15:45:53.078 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:32:43 elapsed:2:04:02 postfix:- (650608:tqdm_logging.py:145)
+15:46:05.946 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:36:54 elapsed:2:04:14 postfix:- (650608:tqdm_logging.py:145)
+15:46:18.806 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:37:29 elapsed:2:04:27 postfix:- (650608:tqdm_logging.py:145)
+15:46:31.669 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:37:30 elapsed:2:04:40 postfix:- (650608:tqdm_logging.py:145)
+15:46:44.538 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:37:28 elapsed:2:04:53 postfix:- (650608:tqdm_logging.py:145)
+15:46:57.398 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:37:10 elapsed:2:05:06 postfix:- (650608:tqdm_logging.py:145)
+15:47:10.255 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:36:52 elapsed:2:05:19 postfix:- (650608:tqdm_logging.py:145)
+15:47:23.115 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:36:40 elapsed:2:05:32 postfix:- (650608:tqdm_logging.py:145)
+15:47:35.990 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:36:47 elapsed:2:05:44 postfix:- (650608:tqdm_logging.py:145)
+15:47:48.844 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:36:22 elapsed:2:05:57 postfix:- (650608:tqdm_logging.py:145)
+15:48:01.704 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:36:00 elapsed:2:06:10 postfix:- (650608:tqdm_logging.py:145)
+15:48:14.575 [I] Progress on: 14.8kit/20.0kit rate:3.2s/it remaining:4:36:00 elapsed:2:06:23 postfix:- (650608:tqdm_logging.py:145)
+15:48:26.107 [I] Progress on: 14.9kit/20.0kit rate:3.3s/it remaining:4:43:08 elapsed:2:06:35 postfix:- (650608:tqdm_logging.py:145)
+15:48:38.966 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:36:53 elapsed:2:06:47 postfix:- (650608:tqdm_logging.py:145)
+15:48:51.827 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:35:21 elapsed:2:07:00 postfix:- (650608:tqdm_logging.py:145)
+15:49:04.683 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:34:40 elapsed:2:07:13 postfix:- (650608:tqdm_logging.py:145)
+15:49:17.531 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:34:06 elapsed:2:07:26 postfix:- (650608:tqdm_logging.py:145)
+15:49:30.403 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:34:22 elapsed:2:07:39 postfix:- (650608:tqdm_logging.py:145)
+15:49:43.270 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:34:06 elapsed:2:07:52 postfix:- (650608:tqdm_logging.py:145)
+15:49:56.143 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:33:54 elapsed:2:08:05 postfix:- (650608:tqdm_logging.py:145)
+15:50:09.007 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:33:38 elapsed:2:08:17 postfix:- (650608:tqdm_logging.py:145)
+15:50:21.867 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:33:16 elapsed:2:08:30 postfix:- (650608:tqdm_logging.py:145)
+15:50:34.732 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:33:02 elapsed:2:08:43 postfix:- (650608:tqdm_logging.py:145)
+15:50:47.601 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:32:57 elapsed:2:08:56 postfix:- (650608:tqdm_logging.py:145)
+15:51:03.514 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:34:18 elapsed:2:09:12 postfix:- (650608:tqdm_logging.py:145)
+15:51:16.583 [I] Progress on: 14.9kit/20.0kit rate:3.1s/it remaining:4:27:16 elapsed:2:09:25 postfix:- (650608:tqdm_logging.py:145)
+15:51:29.466 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:31:27 elapsed:2:09:38 postfix:- (650608:tqdm_logging.py:145)
+15:51:42.339 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:32:11 elapsed:2:09:51 postfix:- (650608:tqdm_logging.py:145)
+15:51:55.212 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:31:59 elapsed:2:10:04 postfix:- (650608:tqdm_logging.py:145)
+15:52:08.096 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:32:02 elapsed:2:10:17 postfix:- (650608:tqdm_logging.py:145)
+15:52:20.975 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:31:51 elapsed:2:10:29 postfix:- (650608:tqdm_logging.py:145)
+15:52:33.855 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:31:33 elapsed:2:10:42 postfix:- (650608:tqdm_logging.py:145)
+15:52:46.753 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:31:43 elapsed:2:10:55 postfix:- (650608:tqdm_logging.py:145)
+15:52:59.629 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:31:13 elapsed:2:11:08 postfix:- (650608:tqdm_logging.py:145)
+15:53:12.519 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:31:01 elapsed:2:11:21 postfix:- (650608:tqdm_logging.py:145)
+15:53:25.410 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:30:49 elapsed:2:11:34 postfix:- (650608:tqdm_logging.py:145)
+15:53:38.311 [I] Progress on: 14.9kit/20.0kit rate:3.2s/it remaining:4:30:58 elapsed:2:11:47 postfix:- (650608:tqdm_logging.py:145)
+15:53:51.243 [I] Progress on: 15.0kit/20.0kit rate:3.1s/it remaining:4:19:46 elapsed:2:12:00 postfix:- (650608:tqdm_logging.py:145)
+15:54:04.142 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:27:50 elapsed:2:12:13 postfix:- (650608:tqdm_logging.py:145)
+15:54:17.044 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:29:44 elapsed:2:12:25 postfix:- (650608:tqdm_logging.py:145)
+15:54:29.940 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:29:53 elapsed:2:12:38 postfix:- (650608:tqdm_logging.py:145)
+15:54:42.839 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:29:42 elapsed:2:12:51 postfix:- (650608:tqdm_logging.py:145)
+15:54:55.740 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:29:40 elapsed:2:13:04 postfix:- (650608:tqdm_logging.py:145)
+15:55:08.634 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:29:21 elapsed:2:13:17 postfix:- (650608:tqdm_logging.py:145)
+15:55:21.543 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:29:20 elapsed:2:13:30 postfix:- (650608:tqdm_logging.py:145)
+15:55:34.450 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:29:15 elapsed:2:13:43 postfix:- (650608:tqdm_logging.py:145)
+15:55:47.348 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:28:50 elapsed:2:13:56 postfix:- (650608:tqdm_logging.py:145)
+15:56:00.255 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:28:35 elapsed:2:14:09 postfix:- (650608:tqdm_logging.py:145)
+15:56:13.155 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:28:17 elapsed:2:14:22 postfix:- (650608:tqdm_logging.py:145)
+15:56:25.865 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:28:28 elapsed:2:14:34 postfix:- (650608:tqdm_logging.py:145)
+15:56:25.962 [I] [process=0][thread=MainThread][wait_until_finished] No Save Finalize thread to wait for. Returning. (650608:checkpoint_manager.py:1987)
+15:56:25.962 [I] [process=0] Saving checkpoint at step 15000                                      (650608:checkpoint_manager.py:1408)
+15:56:25.963 [I] [process=0] Started async saving checkpoint to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000. (650608:async_checkpointer.py:439)
+15:56:25.964 [I] Using ThreadSafeKeyValueSignalingClient                                          (650608:signaling_client.py:332)
+15:56:25.973 [I] Creating tmp directory /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0 (650608:atomicity.py:144)
+15:56:25.980 [I] Creating tmp directory /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0/assets.orbax-checkpoint-tmp-1 (650608:atomicity.py:144)
+15:56:25.980 [I] Creating tmp directory /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0/params.orbax-checkpoint-tmp-2 (650608:atomicity.py:144)
+15:56:25.980 [I] Creating tmp directory /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0/train_state.orbax-checkpoint-tmp-3 (650608:atomicity.py:144)
+15:56:25.983 [I] Wrote Metadata={'item_handlers': None, 'metrics': {}, 'performance_metrics': {}, 'init_timestamp_nsecs': 1793951785976559628, 'commit_timestamp_nsecs': None, 'custom_metadata': {}}, json={"item_handlers": null, "metrics": {}, "performance_metrics": {}, "init_timestamp_nsecs": 1793951785976559628, "commit_timestamp_nsecs": null, "custom_metadata": {}} to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0/_CHECKPOINT_METADATA (650608:checkpoint.py:186)
+15:56:26.116 [I] Transferring arrays to host memory with options: use_replica_parallel=True, enable_pinned_host_transfer=False (650608:replica_slices.py:341)
+15:56:28.076 [I] Transferring arrays to host memory with options: use_replica_parallel=True, enable_pinned_host_transfer=False (650608:replica_slices.py:341)
+15:56:28.082 [I] Array name: 'params.PaliGemma.llm.layers.mlp.gating_einsum.value', global shape: (18, 2, 2048, 16384), write shape: (18, 2, 2048, 16384), chosen chunk shape: (18, 2, 2048, 8192) (650608:tensorstore_utils.py:408)
+15:56:28.230 [I] [process=0][thread=array_type_handler] Wrote 71 array_metadata.ArrayMetadata to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0/params.orbax-checkpoint-tmp-2/array_metadatas/process_0 (650608:array_metadata_store.py:198)
+15:56:29.954 [I] [process=0] /jax/checkpoint/write/blocking_bytes_per_sec: 1.8 GiB/s (total bytes: 7.2 GiB) (time elapsed: 3 seconds) (per-host) (650608:base_pytree_checkpoint_handler.py:114)
+15:56:29.961 [I] [process=0] /jax/checkpoint/write/blocking_bytes_per_sec: 893.3 MiB/s (total bytes: 3.5 GiB) (time elapsed: 3 seconds) (per-host) (650608:base_pytree_checkpoint_handler.py:114)
+15:56:29.973 [I] [process=0][thread=async_save] Background save thread started.                   (650608:async_checkpointer.py:77)
+15:56:29.973 [I] Finished blocking save in 4.01 seconds. Continuing to save asynchronously to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000. (650608:async_checkpointer.py:548)
+15:56:29.974 [I] Preserving Checkpoint[step=2500 | time=2026-11-04 10:17:16.536088+00:00]: (Reason: on keep_period=2500). (650608:checkpoint_manager.py:1949)
+15:56:29.974 [I] Preserving Checkpoint[step=5000 | time=2026-11-04 12:31:12.402049+00:00]: (Reason: on keep_period=2500). (650608:checkpoint_manager.py:1949)
+15:56:29.974 [I] Preserving Checkpoint[step=7500 | time=2026-11-04 14:45:05.529067+00:00]: (Reason: on keep_period=2500). (650608:checkpoint_manager.py:1949)
+15:56:29.974 [I] Preserving Checkpoint[step=10000 | time=2026-11-04 16:58:59.113424+00:00]: (Reason: on keep_period=2500). (650608:checkpoint_manager.py:1949)
+15:56:29.974 [I] Preserving Checkpoint[step=12500 | time=2026-11-04 19:13:04.323321+00:00]: (Reason: on keep_period=2500). (650608:checkpoint_manager.py:1949)
+15:56:29.974 [I] [process=0][thread=MainThread][step=15000] Starting CheckpointManager Save Finalize thread=save_finalize (650608:checkpoint_manager.py:1453)
+15:56:29.975 [I] [process=0][thread=save_finalize] Waiting for background save thread=async_save. (650608:async_checkpointer.py:258)
+15:56:29.975 [I] {'step': 15000, 'event_type': 'save', 'directory': '/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47', 'reached_preemption': False, 'preemption_received_at': None, 'synchronous': False, 'wait_for_prev_start_time': 1793951785.9620864, 'wait_for_prev_duration_secs': 0.00010395050048828125, 'checkpointer_blocking_start_time': 1793951785.9625793, 'checkpointer_blocking_duration_secs': 4.011934041976929, 'get_old_steps_start_time': 1793951789.9745455, 'get_old_steps_duration_secs': 0.00020432472229003906, 'checkpoint_manager_blocking_start_time': 1793951785.9618335, 'checkpoint_manager_blocking_duration_secs': 4.013390064239502} (650608:standard_logger.py:34)
+15:56:30.020 [I] [process=0][thread=array_type_handler] Wrote 105 array_metadata.ArrayMetadata to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0/train_state.orbax-checkpoint-tmp-3/array_metadatas/process_0 (650608:array_metadata_store.py:198)
+15:56:36.611 [I] Progress on: 15.0kit/20.0kit rate:3.5s/it remaining:4:52:16 elapsed:2:14:45 postfix:- (650608:tqdm_logging.py:145)
+15:56:38.863 [I] [process=0] /jax/checkpoint/write/bytes_per_sec: 572.4 MiB/s (total bytes: 7.2 GiB) (time elapsed: 12 seconds) (per-host) (650608:base_pytree_checkpoint_handler.py:114)
+15:56:38.863 [I] [process=0] /jax/checkpoint/write/bytes_per_sec: 276.4 MiB/s (total bytes: 3.5 GiB) (time elapsed: 12 seconds) (per-host) (650608:base_pytree_checkpoint_handler.py:114)
+15:56:38.863 [I] [process=0][thread=async_save] 5 Handler Commit operations completed.            (650608:async_checkpointer.py:87)
+15:56:38.865 [I] Renaming /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0/assets.orbax-checkpoint-tmp-1 to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0/assets (650608:atomicity.py:289)
+15:56:38.891 [I] [process=0][thread=async_save] Skipped cross-host ArrayMetadata validation because only one process is found: process_index=0. (650608:array_metadata_store.py:362)
+15:56:38.892 [I] Updated Metadata={'item_handlers': {'assets': 'openpi.training.checkpoints.CallbackHandler', 'params': 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler', 'train_state': 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler'}, 'metrics': {}, 'performance_metrics': {}, 'init_timestamp_nsecs': 1793951785976559628, 'commit_timestamp_nsecs': None, 'custom_metadata': {}} to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0/_CHECKPOINT_METADATA (650608:checkpoint.py:245)
+15:56:38.999 [I] Renaming /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0/train_state.orbax-checkpoint-tmp-3 to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0/train_state (650608:atomicity.py:289)
+15:56:39.003 [I] [process=0][thread=async_save] Skipped cross-host ArrayMetadata validation because only one process is found: process_index=0. (650608:array_metadata_store.py:362)
+15:56:39.036 [I] Renaming /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0/params.orbax-checkpoint-tmp-2 to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0/params (650608:atomicity.py:289)
+15:56:39.037 [I] Renaming /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000.orbax-checkpoint-tmp-0 to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000 (650608:atomicity.py:289)
+15:56:39.043 [I] [process=0][thread=async_save] Finished saving checkpoint (finalized tmp dir) to `/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000`. (650608:atomicity.py:573)
+15:56:39.043 [I] Finished asynchronous save (blocking + background) in 13.08 seconds to /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/15000 (650608:async_checkpointer.py:412)
+15:56:39.043 [I] [process=0][thread=async_save] Background save thread done.                      (650608:async_checkpointer.py:143)
+15:56:39.043 [I] [process=0][thread=save_finalize] Done with waiting for background save thread=async_save. (650608:async_checkpointer.py:266)
+15:56:39.044 [I] [process=0][thread=save_finalize] No errors found in background save thread=async_save. (650608:async_checkpointer.py:276)
+15:56:39.044 [I] [process=0][thread=save_finalize][step=15000] CheckpointManager Save Finalize is syncing with other hosts... (650608:checkpoint_manager.py:2095)
+15:56:39.044 [I] [process=0][thread=save_finalize][step=15000] CheckpointManager Save Finalize is done on all hosts. (650608:checkpoint_manager.py:2110)
+15:56:49.491 [I] Progress on: 15.0kit/20.0kit rate:3.3s/it remaining:4:33:43 elapsed:2:14:58 postfix:- (650608:tqdm_logging.py:145)
+15:57:02.383 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:29:13 elapsed:2:15:11 postfix:- (650608:tqdm_logging.py:145)
+15:57:15.276 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:28:04 elapsed:2:15:24 postfix:- (650608:tqdm_logging.py:145)
+15:57:28.171 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:27:33 elapsed:2:15:37 postfix:- (650608:tqdm_logging.py:145)
+15:57:41.069 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:27:26 elapsed:2:15:50 postfix:- (650608:tqdm_logging.py:145)
+15:57:53.964 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:27:16 elapsed:2:16:02 postfix:- (650608:tqdm_logging.py:145)
+15:58:06.854 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:26:52 elapsed:2:16:15 postfix:- (650608:tqdm_logging.py:145)
+15:58:19.754 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:26:47 elapsed:2:16:28 postfix:- (650608:tqdm_logging.py:145)
+15:58:32.653 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:26:39 elapsed:2:16:41 postfix:- (650608:tqdm_logging.py:145)
+15:58:45.540 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:26:13 elapsed:2:16:54 postfix:- (650608:tqdm_logging.py:145)
+15:58:58.439 [I] Progress on: 15.0kit/20.0kit rate:3.2s/it remaining:4:26:06 elapsed:2:17:07 postfix:- (650608:tqdm_logging.py:145)
+15:59:11.121 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:25:48 elapsed:2:17:20 postfix:- (650608:tqdm_logging.py:145)
+15:59:24.211 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:19:51 elapsed:2:17:33 postfix:- (650608:tqdm_logging.py:145)
+15:59:37.077 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:23:37 elapsed:2:17:46 postfix:- (650608:tqdm_logging.py:145)
+15:59:49.939 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:24:16 elapsed:2:17:58 postfix:- (650608:tqdm_logging.py:145)
+16:00:02.806 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:24:20 elapsed:2:18:11 postfix:- (650608:tqdm_logging.py:145)
+16:00:15.682 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:24:27 elapsed:2:18:24 postfix:- (650608:tqdm_logging.py:145)
+16:00:28.546 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:24:08 elapsed:2:18:37 postfix:- (650608:tqdm_logging.py:145)
+16:00:41.414 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:23:59 elapsed:2:18:50 postfix:- (650608:tqdm_logging.py:145)
+16:00:54.263 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:23:27 elapsed:2:19:03 postfix:- (650608:tqdm_logging.py:145)
+16:01:07.105 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:23:02 elapsed:2:19:16 postfix:- (650608:tqdm_logging.py:145)
+16:01:19.958 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:22:52 elapsed:2:19:28 postfix:- (650608:tqdm_logging.py:145)
+16:01:32.795 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:22:24 elapsed:2:19:41 postfix:- (650608:tqdm_logging.py:145)
+16:01:45.636 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:22:08 elapsed:2:19:54 postfix:- (650608:tqdm_logging.py:145)
+16:01:58.503 [I] Progress on: 15.1kit/20.0kit rate:3.1s/it remaining:4:11:20 elapsed:2:20:07 postfix:- (650608:tqdm_logging.py:145)
+16:02:11.340 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:19:12 elapsed:2:20:20 postfix:- (650608:tqdm_logging.py:145)
+16:02:24.173 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:20:47 elapsed:2:20:33 postfix:- (650608:tqdm_logging.py:145)
+16:02:37.009 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:21:08 elapsed:2:20:45 postfix:- (650608:tqdm_logging.py:145)
+16:02:49.828 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:20:43 elapsed:2:20:58 postfix:- (650608:tqdm_logging.py:145)
+16:03:02.654 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:20:34 elapsed:2:21:11 postfix:- (650608:tqdm_logging.py:145)
+16:03:15.466 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:20:14 elapsed:2:21:24 postfix:- (650608:tqdm_logging.py:145)
+16:03:28.272 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:19:51 elapsed:2:21:37 postfix:- (650608:tqdm_logging.py:145)
+16:03:41.095 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:19:49 elapsed:2:21:50 postfix:- (650608:tqdm_logging.py:145)
+16:03:53.908 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:19:34 elapsed:2:22:02 postfix:- (650608:tqdm_logging.py:145)
+16:04:06.713 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:19:06 elapsed:2:22:15 postfix:- (650608:tqdm_logging.py:145)
+16:04:19.538 [I] Progress on: 15.1kit/20.0kit rate:3.2s/it remaining:4:19:13 elapsed:2:22:28 postfix:- (650608:tqdm_logging.py:145)
+16:04:32.142 [I] Progress on: 15.2kit/20.0kit rate:3.2s/it remaining:4:18:45 elapsed:2:22:41 postfix:- (650608:tqdm_logging.py:145)
+16:04:45.174 [I] Progress on: 15.2kit/20.0kit rate:3.1s/it remaining:4:13:23 elapsed:2:22:54 postfix:- (650608:tqdm_logging.py:145)
+16:04:57.985 [I] Progress on: 15.2kit/20.0kit rate:3.2s/it remaining:4:17:16 elapsed:2:23:06 postfix:- (650608:tqdm_logging.py:145)
+16:05:10.787 [I] Progress on: 15.2kit/20.0kit rate:3.2s/it remaining:4:17:44 elapsed:2:23:19 postfix:- (650608:tqdm_logging.py:145)
+16:05:23.598 [I] Progress on: 15.2kit/20.0kit rate:3.2s/it remaining:4:17:50 elapsed:2:23:32 postfix:- (650608:tqdm_logging.py:145)

@@ -1,0 +1,43 @@
+INFO:root:Loading model...
+INFO:2026-11-04 13:05:43,993:jax._src.xla_bridge:925: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:jax._src.xla_bridge:Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-11-04 13:05:43,994:jax._src.xla_bridge:925: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:jax._src.xla_bridge:Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:absl:orbax-checkpoint version: 0.11.13
+INFO:absl:Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x613dcf22810>
+INFO:absl:Restoring checkpoint from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029/11999/params.
+INFO:absl:[thread=MainThread] Failed to get flag value for EXPERIMENTAL_ORBAX_USE_DISTRIBUTED_PROCESS_ID.
+INFO:absl:[process=0] /jax/checkpoint/read/bytes_per_sec: 660.3 MiB/s (total bytes: 6.3 GiB) (time elapsed: 9 seconds) (per-host)
+INFO:absl:Finished restoring checkpoint in 9.83 seconds from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029/11999/params.
+INFO:root:Loaded norm stats from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/assets/pi05_llbot_lora/bag1029
+INFO:root:Loaded norm stats from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029/11999/assets/bag1029
+INFO:root:Creating server (host: gn2, ip: 192.168.10.5)
+INFO:websockets.server:server listening on 0.0.0.0:5927
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 55962) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 55962) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 50294) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 50294) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 58138) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 58138) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 46312) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 46312) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 39786) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 39786) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 49410) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 49410) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 47256) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 47256) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 48956) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 48956) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 40454) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 40454) closed
+[2026-11-04T13:42:41.552] error: *** JOB 461 ON gn2 CANCELLED AT 2026-11-04T13:42:41 DUE to SIGNAL Terminated ***

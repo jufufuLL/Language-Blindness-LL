@@ -237,7 +237,7 @@ ln -sfn /path/to/converted/<集合名> datasets/<集合名>
 ```bash
 cd /public/home/samdingbc005/projects/LL_project/LL_openpi_1014
 export LD_LIBRARY_PATH=/public/home/samdingbc005/.local/share/mamba/envs/ffmpeg7/lib:$LD_LIBRARY_PATH
-XLA_PYTHON_CLIENT_PREALLOCATE=false .venv/bin/python scripts/compute_norm_stats.py --config-name pi05_llbot
+XLA_PYTHON_CLIENT_PREALLOCATE=false .venv/bin/python scripts/compute_norm_stats.py --config-name pi05_llbot_lora
 ```
 
 输出：`assets/pi05_llbot/bag1029/norm_stats.json`（bag1029 数据实测耗时约 **11 分钟**，1001 个 batch）。
@@ -447,14 +447,123 @@ sbatch jobs/train_llbot_1gpu.slurm
 推理**单卡即可**（约 8–10GB 显存）。训练用几张卡、是否 FSDP 都不影响推理：
 checkpoint 里保存的是完整参数，`restore_params` 会按当前机器的可见卡重新复制。
 
+### 9.1 WebSocket 常驻推理服务（与工控机联网推理，推荐）
+
+服务端用 `jobs/serve_llbot.slurm`（常驻、监听 `0.0.0.0:8000`）：
+
 ```bash
-srun -p a800p --gres=gpu:1 --cpus-per-task=10 --mem=90G -t 04:00:00 --pty bash
 cd /public/home/samdingbc005/projects/LL_project/LL_openpi_1014
-export LD_LIBRARY_PATH=/public/home/samdingbc005/.local/share/mamba/envs/ffmpeg7/lib:$LD_LIBRARY_PATH
-CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/serve_policy.py policy:checkpoint \
+mkdir -p logs
+sbatch jobs/serve_llbot.slurm          # 脚本内可改 CKPT_DIR 选 2000/4000/6000/8000/9999
+squeue -u "$USER" -o "%i %j %T %M %N"
+tail -f logs/serve_<作业号>.out         # 开头会打印 Host 与节点 IP
+tail -f logs/serve_<作业号>.err         # 就绪标志：Creating server ... / server listening on 0.0.0.0:8000
+```
+
+- 服务跑在**计算节点**（如 gn2 = `192.168.10.5`，gn1 = `192.168.10.4`），登录节点 `mgt`
+  （172.25.4.115 / 192.168.10.1）只是跳板，**不能连 mgt:8000**；
+- **参数顺序坑**：`serve_policy.py` 用 tyro，顶层参数作用域是"其前面的子命令"，所以
+
+  ```bash
+  # ✅ 正确：--port 在子命令之前
+  serve_policy.py --port 8000 policy:checkpoint --policy.config=... --policy.dir=...
+  # ❌ 错误：会报 Unrecognized options: --port
+  serve_policy.py policy:checkpoint --policy.config=... --policy.dir=... --port 8000
+  ```
+
+客户端（工控机，系统 python + ROS）：
+
+```bash
+python3 llbot_client/llbot_offline_deploy.py \
+  --prompt "把白色盒子上的黑色笔插入到左边的黑色笔筒里" \
+  --ws-host 192.168.10.5 --ws-port 8000 \
+  --frames 50 --control-hz 10        # 先 dry-run，确认后加 --move
+```
+
+工控机若连不通节点内网，用 SSH 隧道：`ssh -N -L 8000:192.168.10.5:8000 <user>@172.25.4.115`，
+然后客户端 `--ws-host 127.0.0.1`。
+
+实测（job 429，ckpt 9999，A800 80GB PCIe）：加载模型约 2.5 分钟（读 6.2GiB 参数 15 秒），
+首次 `infer` 19.5 秒（JIT 编译），之后 **77–80 ms/次**，返回 `(10, 20)` 的动作块。
+
+服务器侧自测（不用等工控机）：
+
+```bash
+.venv/bin/python - <<'PY'
+import numpy as np
+from openpi_client import websocket_client_policy as w
+p = w.WebsocketClientPolicy(host="192.168.10.5", port=8000)   # 换成日志里的 IP
+obs = {"state": np.zeros(20, np.float32),
+       "images": {k: np.random.randint(0, 256, size=(224,224,3)).astype(np.uint8)
+                  for k in ("stereo_left_eye","stereo_right_eye","right_hand")},
+       "prompt": "把白色盒子上的黑色笔插入到左边的黑色笔筒里"}
+print(np.asarray(p.infer(obs)["actions"]).shape)     # 期望 (10, 20)
+PY
+```
+
+> 注意客户端方法是 `infer(obs) -> dict`（不是 `sample_actions`），图像要求 HWC uint8。
+
+### 9.2 单次/临时推理
+
+```bash
+srun -p a800p --gres=gpu:1 --cpus-per-task=10 --mem=100G -t 04:00:00 --pty bash
+cd /public/home/samdingbc005/projects/LL_project/LL_openpi_1014
+CUDA_VISIBLE_DEVICES=0 .venv/bin/python scripts/serve_policy.py --port 8000 policy:checkpoint \
     --policy.config=pi05_llbot \
     --policy.dir=checkpoints/pi05_llbot/llbot_ft_bag1029/<step>
 ```
+
+### 9.3 停止服务（用完必做）
+
+服务是 Slurm 作业的前台进程，**`scancel` 掉作业 = 进程终止 = 8000 端口释放**。
+
+```bash
+cd /public/home/samdingbc005/projects/LL_project/LL_openpi_1014
+
+# ① 找作业号（服务作业名固定是 pi05_llbot_serve）
+squeue -u "$USER" -o "%i %j %T %M %L %N"
+
+# ② 关掉
+scancel <作业号>            # 例如 scancel 429
+
+# ③ 确认（队列应无输出；sacct 应为 CANCELLED）
+squeue -u "$USER"
+sacct -j <作业号> -o JobID,JobName,State,ExitCode,Elapsed
+```
+
+确认端口确实不再监听（从登录节点测，应报 `Connection refused`）：
+
+```bash
+.venv/bin/python - <<'PY'
+import socket
+s = socket.socket(); s.settimeout(3)
+try:
+    s.connect(("<节点IP，如 192.168.10.5>", 8000)); print("还在监听 ❌")
+except Exception as e:
+    print("已关闭 ✅", e)
+PY
+```
+
+日志最后会停在最后一次 `Connection ... closed`，不再出现新的 `opened`（`tail -3 logs/serve_<作业号>.err`）。
+
+**不同启动方式的关闭方法：**
+
+| 场景 | 关闭方式 |
+|---|---|
+| `sbatch jobs/serve_llbot.slurm`（常驻，推荐） | `scancel <作业号>` |
+| `srun ... --pty bash` 里手敲的 `serve_policy.py` | 该终端 `Ctrl+C` 后 `exit`；进程不退则 `scancel <srun 作业号>` |
+| 换 checkpoint 重新服务 | `scancel` → 改脚本里的 `CKPT_DIR` → 重新 `sbatch` |
+| 忘了作业号 | `squeue -u "$USER"` 或 `sacct -u "$USER" --starttime today -o JobID,JobName,State` |
+| 完全不管 | `--time=24:00:00` 到点 Slurm 自动杀掉 |
+
+注意事项：
+
+- 关掉后 GPU 立即归还集群（本账户只有 1 卡配额，之后才能提交训练/其他 GPU 作业）；
+- 正在连接的工控机会收到 WebSocket 断开（`ConnectionClosed`），`llbot_offline_deploy.py`
+  会打印连接错误退出，不会卡死；重连需要服务端重新拉起；
+- `scancel` 先 SIGTERM、超时再 SIGKILL；服务不写盘，直接杀不会损坏任何 checkpoint。
+
+### 9.4 推理相关通用注意
 
 - `--policy.config` 必须与训练时**同名**（模型结构/transforms 要一致）；
 - 归一化统计量从 ckpt 内的 `assets/<asset_id>` 读取；
