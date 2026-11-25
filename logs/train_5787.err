@@ -1,0 +1,66 @@
+22:15:13.570 [I] Running on: gn2                                                                  (171868:train.py:196)
+INFO:2026-11-25 22:15:13,815:jax._src.xla_bridge:925: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+22:15:13.815 [I] Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig' (171868:xla_bridge.py:925)
+INFO:2026-11-25 22:15:13,815:jax._src.xla_bridge:925: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+22:15:13.815 [I] Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory (171868:xla_bridge.py:925)
+22:15:14.857 [I] Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x80e0b807650> (171868:base_pytree_checkpoint_handler.py:334)
+22:15:14.858 [I] Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x80e0b807650> (171868:base_pytree_checkpoint_handler.py:334)
+22:15:14.858 [I] [thread=MainThread] Failed to get flag value for EXPERIMENTAL_ORBAX_USE_DISTRIBUTED_PROCESS_ID. (171868:multihost.py:390)
+22:15:14.858 [I] [process=0][thread=MainThread] CheckpointManager init: checkpointers=None, item_names=None, item_handlers={'assets': <openpi.training.checkpoints.CallbackHandler object at 0x80cf57a6510>, 'train_state': <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x80cf5a87010>, 'params': <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x80cf5ad89d0>}, handler_registry=None (171868:checkpoint_manager.py:620)
+22:15:14.858 [I] Deferred registration for item: "assets". Adding handler `<openpi.training.checkpoints.CallbackHandler object at 0x80cf57a6510>` for item "assets" and save args `<class 'openpi.training.checkpoints.CallbackSave'>` and restore args `<class 'openpi.training.checkpoints.CallbackRestore'>` to `_handler_registry`. (171868:composite_checkpoint_handler.py:234)
+22:15:14.858 [I] Deferred registration for item: "train_state". Adding handler `<orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x80cf5a87010>` for item "train_state" and save args `<class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeSaveArgs'>` and restore args `<class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeRestoreArgs'>` to `_handler_registry`. (171868:composite_checkpoint_handler.py:234)
+22:15:14.858 [I] Deferred registration for item: "params". Adding handler `<orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x80cf5ad89d0>` for item "params" and save args `<class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeSaveArgs'>` and restore args `<class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeRestoreArgs'>` to `_handler_registry`. (171868:composite_checkpoint_handler.py:234)
+22:15:14.858 [I] Deferred registration for item: "metrics". Adding handler `<orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonCheckpointHandler object at 0x80cf581e4d0>` for item "metrics" and save args `<class 'orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonSaveArgs'>` and restore args `<class 'orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonRestoreArgs'>` to `_handler_registry`. (171868:composite_checkpoint_handler.py:234)
+22:15:14.858 [I] Initialized registry DefaultCheckpointHandlerRegistry({('assets', <class 'openpi.training.checkpoints.CallbackSave'>): <openpi.training.checkpoints.CallbackHandler object at 0x80cf57a6510>, ('assets', <class 'openpi.training.checkpoints.CallbackRestore'>): <openpi.training.checkpoints.CallbackHandler object at 0x80cf57a6510>, ('train_state', <class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeSaveArgs'>): <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x80cf5a87010>, ('train_state', <class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeRestoreArgs'>): <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x80cf5a87010>, ('params', <class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeSaveArgs'>): <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x80cf5ad89d0>, ('params', <class 'orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeRestoreArgs'>): <orbax.checkpoint._src.handlers.pytree_checkpoint_handler.PyTreeCheckpointHandler object at 0x80cf5ad89d0>, ('metrics', <class 'orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonSaveArgs'>): <orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonCheckpointHandler object at 0x80cf581e4d0>, ('metrics', <class 'orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonRestoreArgs'>): <orbax.checkpoint._src.handlers.json_checkpoint_handler.JsonCheckpointHandler object at 0x80cf581e4d0>}). (171868:composite_checkpoint_handler.py:502)
+22:15:14.859 [I] orbax-checkpoint version: 0.11.13                                                (171868:abstract_checkpointer.py:35)
+22:15:14.859 [I] [process=0][thread=MainThread] Using barrier_sync_fn: <function get_barrier_sync_fn.<locals>.<lambda> at 0x80cde7af740> timeout: 7200 secs and primary_host=0 for async checkpoint writes (171868:async_checkpointer.py:170)
+22:15:14.859 [I] Found 0 checkpoint steps in /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1124 (171868:checkpoint_manager.py:1701)
+22:15:14.860 [I] [process=0][thread=MainThread] CheckpointManager created,  primary_host=0, CheckpointManagerOptions=CheckpointManagerOptions(save_interval_steps=1, max_to_keep=1, keep_time_interval=None, keep_period=2500, should_keep_fn=None, best_fn=None, best_mode='max', keep_checkpoints_without_metrics=True, step_prefix=None, step_format_fixed_length=None, step_name_format=None, create=False, cleanup_tmp_directories=False, save_on_steps=frozenset(), single_host_load_and_broadcast=False, todelete_subdir=None, enable_background_delete=False, read_only=False, enable_async_checkpointing=True, async_options=AsyncOptions(timeout_secs=7200, barrier_sync_fn=None, post_finalization_callback=None, create_directories_asynchronously=True), multiprocessing_options=MultiprocessingOptions(primary_host=0, active_processes=None, barrier_sync_key_prefix=None), should_save_fn=None, file_options=FileOptions(path_permission_mode=None), save_root_metadata=True, temporary_path_class=None, save_decision_policy=None, prevent_write_metrics=False), root_directory=/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1124: <orbax.checkpoint.checkpoint_manager.CheckpointManager object at 0x80cf58d4a50> (171868:checkpoint_manager.py:801)
+22:15:15.069 [I] Loaded norm stats from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/assets/pi05_llbot_lora/bag1124 (171868:config.py:197)
+22:15:15.071 [I] data_config: DataConfig(repo_id='bag1124', asset_id='bag1124', norm_stats={'state': NormStats(mean=array([ 0.20899822,  0.04199232,  0.07399987, -0.29199812, -1.6389972 ,
+        0.03999912,  0.02299929,  0.05299897,  0.01117644, -0.50899804,
+       -0.2055251 ,  0.19787772, -1.4865694 , -0.29264903,  0.03673463,
+        0.90732801, -0.01289069,  0.28133285,  0.        ,  0.        ]), std=array([0.00000000e+00, 3.41196901e-05, 0.00000000e+00, 0.00000000e+00,
+       0.00000000e+00, 0.00000000e+00, 0.00000000e+00, 0.00000000e+00,
+       2.08187684e-01, 3.37914735e-01, 9.94366482e-02, 1.08856522e-01,
+       2.33395889e-01, 1.32747665e-01, 9.39187258e-02, 5.50835371e-01,
+       1.36399921e-02, 4.10829812e-01, 0.00000000e+00, 0.00000000e+00]), q01=array([ 2.08832556e-01,  4.19312713e-02,  7.39296840e-02, -2.92106636e-01,
+       -1.63902426e+00,  3.99913624e-02,  2.29467578e-02,  5.29927499e-02,
+       -3.63729159e-01, -1.01047455e+00, -4.39145770e-01, -2.18043011e-02,
+       -1.99827083e+00, -5.62601068e-01, -1.66838926e-01, -1.89455211e-01,
+       -2.73280591e-02, -9.13294673e-04,  0.00000000e+00,  0.00000000e+00]), q99=array([ 2.09168169e-01,  4.20496207e-02,  7.40609572e-02, -2.91912808e-01,
+       -1.63895610e+00,  4.00018476e-02,  2.30568202e-02,  5.30032317e-02,
+        3.69797690e-01,  4.60791675e-02, -7.41674929e-02,  4.70035598e-01,
+       -1.02617705e+00, -4.00867151e-02,  2.76500954e-01,  1.42839125e+00,
+       -4.84255762e-06,  9.49296473e-01,  0.00000000e+00,  0.00000000e+00])), 'actions': NormStats(mean=array([ 1.83843611e-06,  7.84718850e-06,  1.00500133e-08, -1.89339733e-06,
+       -1.76237347e-06,  9.09083269e-07,  7.55123040e-07,  1.06244863e-06,
+       -6.54998803e-06, -4.02553705e-05,  8.90996744e-05, -2.75831972e-05,
+        2.46637592e-05,  1.79166251e-04,  1.40052653e-05, -1.44930920e-04,
+       -1.28908744e-02,  2.96582818e-01,  3.42967920e-02,  2.28097141e-01]), std=array([5.69203112e-05, 2.16275566e-05, 2.15638356e-05, 4.91318642e-05,
+       9.45172542e-06, 1.38443943e-06, 1.50883616e-05, 1.53867677e-06,
+       5.91945387e-02, 9.12191197e-02, 3.07937674e-02, 3.71581689e-02,
+       8.04599002e-02, 4.24015112e-02, 3.73789482e-02, 1.59983531e-01,
+       1.36403479e-02, 4.47562844e-01, 1.39215782e-01, 7.00394064e-02]), q01=array([-1.68385193e-04, -4.96807069e-05, -6.04141206e-05, -8.83085668e-05,
+       -4.40064430e-05, -1.85146928e-06, -5.61736487e-05, -3.23743820e-06,
+       -1.90953632e-01, -2.32118591e-01, -7.67153711e-02, -1.08560268e-01,
+       -2.29285631e-01, -1.30145273e-01, -1.57433733e-01, -5.61703130e-01,
+       -2.73312330e-02, -2.24517585e-04, -3.12443790e-01, -1.58064456e-05]), q99=array([ 1.67173624e-04,  6.84307337e-05,  7.07041502e-05,  1.07985419e-04,
+        2.41811275e-05,  8.62472653e-06,  5.53310737e-05,  7.24440217e-06,
+        1.23632546e-01,  3.06413168e-01,  1.02574312e-01,  1.06139460e-01,
+        2.06083314e-01,  1.35714230e-01,  8.15224190e-02,  4.16547602e-01,
+       -4.84319241e-06,  9.99799915e-01,  3.52813788e-01,  2.49949877e-01]))}, repack_transforms=Group(inputs=[RepackTransform(structure={'images': {'stereo_left_eye': 'observation.images.stereo_left_eye', 'stereo_right_eye': 'observation.images.stereo_right_eye', 'right_hand': 'observation.images.right_hand'}, 'state': 'observation.state', 'actions': 'action', 'prompt': 'prompt'})], outputs=()), data_transforms=Group(inputs=(LLbotInputs(), DeltaActions(mask=(True, True, True, True, True, True, True, True, True, True, True, True, True, True, True, True, False, False, True, True))), outputs=(AbsoluteActions(mask=(True, True, True, True, True, True, True, True, True, True, True, True, True, True, True, True, False, False, True, True)), LLbotOutputs())), model_transforms=Group(inputs=[InjectDefaultPrompt(prompt=None), ResizeImages(height=224, width=224), TokenizePrompt(tokenizer=<openpi.models.tokenizer.PaligemmaTokenizer object at 0x80cf5829810>, discrete_state_input=True), PadStatesAndActions(model_action_dim=32)], outputs=()), use_quantile_norm=True, action_sequence_keys=('action',), prompt_from_task=True, rlds_data_dir=None, action_space=None, datasets=()) (171868:data_loader.py:253)
+22:15:15.071 [I] Loading local dataset: /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/datasets/bag1124 (171868:data_loader.py:145)
+22:15:16.290 [I] local_batch_size: 32                                                             (171868:data_loader.py:334)
+22:15:49.600 [I] Initialized data loader:
+[0].images['base_0_rgb']: (32, 224, 224, 3)@float32
+[0].images['left_wrist_0_rgb']: (32, 224, 224, 3)@float32
+[0].images['right_wrist_0_rgb']: (32, 224, 224, 3)@float32
+[0].image_masks['base_0_rgb']: (32,)@bool
+[0].image_masks['left_wrist_0_rgb']: (32,)@bool
+[0].image_masks['right_wrist_0_rgb']: (32,)@bool
+[0].state: (32, 32)@float32
+[0].tokenized_prompt: (32, 200)@int32
+[0].tokenized_prompt_mask: (32, 200)@bool
+[1]: (32, 10, 32)@float32 (171868:train.py:227)
+22:15:50.805 [I] Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x80e0b807650> (171868:base_pytree_checkpoint_handler.py:334)
+22:15:50.942 [I] Restoring checkpoint from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/models/openpi-assets/checkpoints/pi05_base/params. (171868:checkpointer.py:298)

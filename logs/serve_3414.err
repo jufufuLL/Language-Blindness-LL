@@ -1,0 +1,86 @@
+INFO:root:Loading model...
+INFO:2026-11-16 21:11:44,520:jax._src.xla_bridge:925: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:jax._src.xla_bridge:Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-11-16 21:11:44,520:jax._src.xla_bridge:925: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:jax._src.xla_bridge:Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:absl:orbax-checkpoint version: 0.11.13
+INFO:absl:Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x121080b4d2d0>
+INFO:absl:Restoring checkpoint from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/19999/params.
+INFO:absl:[thread=MainThread] Failed to get flag value for EXPERIMENTAL_ORBAX_USE_DISTRIBUTED_PROCESS_ID.
+INFO:absl:[process=0] /jax/checkpoint/read/bytes_per_sec: 604.6 MiB/s (total bytes: 6.3 GiB) (time elapsed: 10 seconds) (per-host)
+INFO:absl:Finished restoring checkpoint in 10.74 seconds from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/19999/params.
+INFO:root:Loaded norm stats from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/assets/pi05_llbot_lora/bag1029_47
+INFO:root:Loaded norm stats from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/19999/assets/bag1029_47
+INFO:root:Creating server (host: gn1, ip: 192.168.10.4)
+INFO:websockets.server:server listening on 0.0.0.0:5927
+ERROR:websockets.server:opening handshake failed
+Traceback (most recent call last):
+  File "/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/.venv/lib/python3.11/site-packages/websockets/http11.py", line 138, in parse
+    request_line = yield from parse_line(read_line)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/.venv/lib/python3.11/site-packages/websockets/http11.py", line 309, in parse_line
+    line = yield from read_line(MAX_LINE_LENGTH)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/.venv/lib/python3.11/site-packages/websockets/streams.py", line 46, in read_line
+    raise EOFError(f"stream ends after {p} bytes, before end of line")
+EOFError: stream ends after 0 bytes, before end of line
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/.venv/lib/python3.11/site-packages/websockets/server.py", line 545, in parse
+    request = yield from Request.parse(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/.venv/lib/python3.11/site-packages/websockets/http11.py", line 140, in parse
+    raise EOFError("connection closed while reading HTTP request line") from exc
+EOFError: connection closed while reading HTTP request line
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 356, in conn_handler
+    await connection.handshake(
+  File "/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 207, in handshake
+    raise self.protocol.handshake_exc
+websockets.exceptions.InvalidMessage: did not receive a valid HTTP request
+INFO:websockets.server:connection rejected (426 Upgrade Required)
+ERROR:websockets.server:opening handshake failed
+Traceback (most recent call last):
+  File "/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 356, in conn_handler
+    await connection.handshake(
+  File "/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/.venv/lib/python3.11/site-packages/websockets/asyncio/server.py", line 207, in handshake
+    raise self.protocol.handshake_exc
+  File "/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/.venv/lib/python3.11/site-packages/websockets/server.py", line 138, in accept
+    ) = self.process_request(request)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/.venv/lib/python3.11/site-packages/websockets/server.py", line 233, in process_request
+    raise InvalidUpgrade(
+websockets.exceptions.InvalidUpgrade: missing Connection header
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 33420) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 33420) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 41346) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 41346) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 52988) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 52988) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 37200) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 37200) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 40018) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 40018) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 37200) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 37200) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 45206) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 45206) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 48024) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 48024) closed
+INFO:websockets.server:connection open
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 60430) opened
+INFO:openpi.serving.websocket_policy_server:Connection from ('192.168.10.1', 60430) closed
+[2026-11-16T23:50:52.722] error: *** JOB 3414 ON gn1 CANCELLED AT 2026-11-16T23:50:52 DUE to SIGNAL Terminated ***

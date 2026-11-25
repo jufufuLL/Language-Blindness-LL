@@ -305,7 +305,7 @@ mkdir -p logs
 sbatch --test-only jobs/train_llbot_1gpu.slurm
 
 # 正式提交
-sbatch jobs/train_llbot_1gpu.slurm
+sbatch jobs/train_llbot_lora_1gpu.slurm
 ```
 
 `jobs/train_llbot_1gpu.slurm` 摘要：

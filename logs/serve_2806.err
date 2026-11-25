@@ -1,0 +1,16 @@
+INFO:root:Loading model...
+INFO:2026-11-15 21:52:09,129:jax._src.xla_bridge:925: Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:jax._src.xla_bridge:Unable to initialize backend 'rocm': module 'jaxlib.xla_extension' has no attribute 'GpuAllocatorConfig'
+INFO:2026-11-15 21:52:09,159:jax._src.xla_bridge:925: Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:jax._src.xla_bridge:Unable to initialize backend 'tpu': INTERNAL: Failed to open libtpu.so: libtpu.so: cannot open shared object file: No such file or directory
+INFO:absl:orbax-checkpoint version: 0.11.13
+INFO:absl:Created BasePyTreeCheckpointHandler: use_ocdbt=True, use_zarr3=False, pytree_metadata_options=PyTreeMetadataOptions(support_rich_types=False), array_metadata_store=<orbax.checkpoint._src.metadata.array_metadata_store.Store object at 0x1070895bce50>
+INFO:absl:Restoring checkpoint from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/19999/params.
+INFO:absl:[thread=MainThread] Failed to get flag value for EXPERIMENTAL_ORBAX_USE_DISTRIBUTED_PROCESS_ID.
+INFO:absl:[process=0] /jax/checkpoint/read/bytes_per_sec: 965.2 MiB/s (total bytes: 6.3 GiB) (time elapsed: 6 seconds) (per-host)
+INFO:absl:Finished restoring checkpoint in 6.73 seconds from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/19999/params.
+INFO:root:Loaded norm stats from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/assets/pi05_llbot_lora/bag1029_47
+INFO:root:Loaded norm stats from /public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1029_47/19999/assets/bag1029_47
+INFO:root:Creating server (host: gn2, ip: 192.168.10.5)
+INFO:websockets.server:server listening on 0.0.0.0:5927
+[2026-11-16T01:00:49.300] error: *** JOB 2806 ON gn2 CANCELLED AT 2026-11-16T01:00:49 DUE to SIGNAL Terminated ***

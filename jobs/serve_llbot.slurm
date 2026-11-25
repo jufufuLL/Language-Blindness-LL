@@ -16,7 +16,7 @@
 set -euo pipefail
 
 REPO_DIR=/public/home/samdingbc005/projects/LL_project/LL_openpi_1014
-CKPT_DIR=checkpoints/pi05_llbot_lora/llbot_lora_bag1029/11000
+CKPT_DIR=checkpoints/pi05_llbot_lora/llbot_lora_bag1117/19999
 CONFIG_NAME=pi05_llbot_lora
 PORT=5927
 

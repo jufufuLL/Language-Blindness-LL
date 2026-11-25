@@ -881,9 +881,9 @@ _CONFIGS = [
             action_expert_variant="gemma_300m_lora",
         ),
         data=LeRobotLLbotDataConfig(
-            repo_id="bag1029_47",
+            repo_id="bag1124",
             base_config=DataConfig(prompt_from_task=True),
-            assets=AssetsConfig(asset_id="bag1029_47"),
+            assets=AssetsConfig(asset_id="bag1124"),
         ),
         weight_loader=weight_loaders.CheckpointWeightLoader("gs://openpi-assets/checkpoints/pi05_base/params"),
         # 与全量微调同样用 5e-5 恒定 lr；若 loss 早早走平，可把 peak_lr 提到 1e-4（LoRA 常吃更大 lr）。
