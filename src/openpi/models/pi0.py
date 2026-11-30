@@ -7,6 +7,7 @@ import jax
 import jax.numpy as jnp
 from typing_extensions import override
 
+from openpi.models import anchoring
 from openpi.models import model as _model
 from openpi.models import pi0_config
 import openpi.models.gemma as _gemma
@@ -69,15 +70,7 @@ class Pi0(_model.BaseModel):
         self.pi05 = config.pi05
         paligemma_config = _gemma.get_config(config.paligemma_variant)
         action_expert_config = _gemma.get_config(config.action_expert_variant)
-        # TODO: rewrite gemma in NNX. For now, use bridge.
-        llm = nnx_bridge.ToNNX(
-            _gemma.Module(
-                configs=[paligemma_config, action_expert_config],
-                embed_dtype=config.dtype,
-                adarms=config.pi05,
-            )
-        )
-        llm.lazy_init(rngs=rngs, method="init", use_adarms=[False, True] if config.pi05 else [False, False])
+        fake_obs = config.fake_obs()
         img = nnx_bridge.ToNNX(
             _siglip.Module(
                 num_classes=paligemma_config.width,
@@ -87,9 +80,37 @@ class Pi0(_model.BaseModel):
                 dtype_mm=config.dtype,
             )
         )
-        img.lazy_init(next(iter(config.fake_obs().images.values())), train=False, rngs=rngs)
+        img.lazy_init(next(iter(fake_obs.images.values())), train=False, rngs=rngs)
+        # Probe the image encoder once to learn the number of visual tokens.  This is
+        # a static quantity that IGAR uses to partition visual vs. language tokens.
+        _img_probe, _ = img(next(iter(fake_obs.images.values())), train=False)
+        num_image_tokens = _img_probe.shape[1] * len(fake_obs.images)
+        # TODO: rewrite gemma in NNX. For now, use bridge.
+        llm = nnx_bridge.ToNNX(
+            _gemma.Module(
+                configs=[paligemma_config, action_expert_config],
+                embed_dtype=config.dtype,
+                adarms=config.pi05,
+                num_image_tokens=num_image_tokens,
+                igar=config.igar,
+            )
+        )
+        llm.lazy_init(rngs=rngs, method="init", use_adarms=[False, True] if config.pi05 else [False, False])
         self.PaliGemma = nnx.Dict(llm=llm, img=img)
         self.action_in_proj = nnx.Linear(config.action_dim, action_expert_config.width, rngs=rngs)
+        # The trainable instruction anchor is a no-op unless explicitly enabled.
+        self.instruction_anchor = (
+            anchoring.InstructionAnchor(
+                paligemma_config.width,
+                rank=config.anchor.rank,
+                use_bias=config.anchor.use_bias,
+                scale_init=config.anchor.scale_init,
+                detach_input=config.anchor.detach_input,
+                rngs=rngs,
+            )
+            if config.anchor.enabled
+            else None
+        )
         if config.pi05:
             self.time_mlp_in = nnx.Linear(action_expert_config.width, action_expert_config.width, rngs=rngs)
             self.time_mlp_out = nnx.Linear(action_expert_config.width, action_expert_config.width, rngs=rngs)
@@ -127,6 +148,8 @@ class Pi0(_model.BaseModel):
         # add language (aka tokenized inputs)
         if obs.tokenized_prompt is not None:
             tokenized_inputs = self.PaliGemma.llm(obs.tokenized_prompt, method="embed")
+            if self.instruction_anchor is not None:
+                tokenized_inputs = self.instruction_anchor(tokenized_inputs)
             tokens.append(tokenized_inputs)
             input_mask.append(obs.tokenized_prompt_mask)
             # full attention between image and language inputs

@@ -6,6 +6,7 @@ import jax
 import jax.numpy as jnp
 from typing_extensions import override
 
+from openpi.models import anchoring
 from openpi.models import model as _model
 import openpi.models.gemma as _gemma
 from openpi.shared import array_typing as at
@@ -31,6 +32,13 @@ class Pi0Config(_model.BaseModelConfig):
     pi05: bool = False
     # This config option is not used directly by the model, but it is read by the ModelTransformFactory.
     discrete_state_input: bool = None  # type: ignore
+
+    # Trainable instruction anchor (representation-side intervention).  Disabled by
+    # default so existing checkpoints and configs are unaffected.
+    anchor: anchoring.AnchorConfig = dataclasses.field(default_factory=anchoring.AnchorConfig)
+    # IGAR-style train-free attention recalibration.  Disabled by default; it is
+    # switched on at inference time (e.g. through scripts/serve_policy.py).
+    igar: anchoring.IgarConfig = dataclasses.field(default_factory=anchoring.IgarConfig)
 
     pytorch_compile_mode: str | None = "max-autotune"
 
@@ -87,6 +95,11 @@ class Pi0Config(_model.BaseModelConfig):
 
     def get_freeze_filter(self) -> nnx.filterlib.Filter:
         """Returns the freeze filter based on the model config."""
+        # Anchor-only training freezes the whole VLA backbone and trains nothing but
+        # the tiny instruction anchor.  This takes precedence over LoRA settings.
+        if self.anchor.enabled:
+            return nnx.Not(nnx_utils.PathRegex(".*instruction_anchor.*"))
+
         filters = []
         has_lora = False
         gemma_params_filter = nnx_utils.PathRegex(".*llm.*")

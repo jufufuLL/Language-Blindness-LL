@@ -34,6 +34,7 @@ import flax.linen as nn
 import jax
 import jax.numpy as jnp
 
+import openpi.models.anchoring as anchoring
 import openpi.models.lora as lora
 import openpi.shared.array_typing as at
 import openpi.training.sharding as sharding
@@ -159,9 +160,13 @@ class Attention(nn.Module):
     """Attention module."""
 
     configs: Sequence[Config]
+    # Number of visual tokens at the beginning of the sequence (0 disables IGAR
+    # sink bookkeeping).  IGAR only needs it when ``igar.enabled`` is true.
+    num_image_tokens: int = 0
+    igar: anchoring.IgarConfig | None = None
 
     @nn.compact
-    def __call__(self, xs, positions, attn_mask, kv_cache):
+    def __call__(self, xs, positions, attn_mask, kv_cache, layer_id=None):
         # all experts must share the same head dim, num heads, and num kv heads for self-attention to work
         assert all(config.head_dim == self.configs[0].head_dim for config in self.configs)
         assert all(config.num_heads == self.configs[0].num_heads for config in self.configs)
@@ -227,6 +232,20 @@ class Attention(nn.Module):
 
         probs = jax.nn.softmax(masked_logits, axis=-1).astype(dtype)
 
+        # IGAR-style inference-time attention recalibration.  The intervention is a
+        # no-op unless an IgarConfig is supplied (which is only done for the
+        # inference / evaluation configs, never for anchor training).
+        if self.igar is not None and self.igar.enabled:
+            suffix_len = xs[1].shape[1] if xs[1] is not None else 0
+            probs = anchoring.igar_recalibrate(
+                probs.astype(jnp.float32),
+                k.astype(jnp.float32),
+                num_image_tokens=self.num_image_tokens,
+                suffix_len=suffix_len,
+                layer_id=jnp.asarray(0 if layer_id is None else layer_id, dtype=jnp.int32),
+                cfg=self.igar,
+            ).astype(dtype)
+
         encoded = jnp.einsum("BKGTS,BSKH->BTKGH", probs, v)
         encoded = einops.rearrange(encoded, "B T K G H -> B T (K G) H")
 
@@ -288,13 +307,29 @@ class Block(nn.Module):
 
     dropout: float = 0.0
     dropout_bdims: tuple[int, ...] = ()
+    num_image_tokens: int = 0
+    igar: anchoring.IgarConfig | None = None
 
     @nn.compact
-    def __call__(self, xs, kv_cache, positions, attn_mask, adarms_cond, deterministic=True):  # noqa: FBT002
+    def __call__(
+        self,
+        xs,
+        kv_cache,
+        positions,
+        attn_mask,
+        adarms_cond,
+        deterministic=True,  # noqa: FBT002
+        layer_id=None,
+    ):
         xs = sharding.activation_sharding_constraint(xs)
         drop = nn.Dropout(self.dropout, self.dropout_bdims) if self.dropout else lambda x, _: x
 
-        attn = Attention(configs=self.configs, name="attn")
+        attn = Attention(
+            configs=self.configs,
+            num_image_tokens=self.num_image_tokens,
+            igar=self.igar,
+            name="attn",
+        )
 
         pre_attn = []
         gates = []
@@ -305,7 +340,7 @@ class Block(nn.Module):
             gates.append(gate if x is not None else None)
 
         pre_attn = sharding.activation_sharding_constraint(pre_attn)
-        post_attn, kv_cache = attn(pre_attn, positions, attn_mask, kv_cache)
+        post_attn, kv_cache = attn(pre_attn, positions, attn_mask, kv_cache, layer_id=layer_id)
         post_attn = jax.tree.map(lambda x: drop(x, deterministic), post_attn)
         post_attn = sharding.activation_sharding_constraint(post_attn)
         xs = [_gated_residual(x, y, gate) for x, y, gate in zip(xs, post_attn, gates, strict=True)]
@@ -346,6 +381,9 @@ class Module(nn.Module):
     dropout: float = 0.0
     dropout_bdims: tuple[int, ...] = ()  # Every float is dropped independently.
     adarms: bool = False
+    # Number of visual tokens at the beginning of the prefix (used by IGAR).
+    num_image_tokens: int = 0
+    igar: anchoring.IgarConfig | None = None
 
     def setup(self):
         # all experts must have the same depth
@@ -372,12 +410,15 @@ class Module(nn.Module):
                 nn.broadcast,
                 nn.broadcast,
                 nn.broadcast,
-            ),  # 0=kv_cache, 1=positions, 2=mask, 3=adarms_cond, 4=deterministic
+                0,
+            ),  # 0=kv_cache, 1=positions, 2=mask, 3=adarms_cond, 4=deterministic, 5=layer_id
             length=self.configs[0].depth,
         )(
             configs=self.configs,
             dropout=self.dropout,
             dropout_bdims=self.dropout_bdims,
+            num_image_tokens=self.num_image_tokens,
+            igar=self.igar,
         )
         self.final_norms = [RMSNorm(name=_name("final_norm", i)) for i in range(len(self.configs))]
 
@@ -402,7 +443,8 @@ class Module(nn.Module):
         if adarms_cond is None:
             adarms_cond = [None] * len(self.configs)
 
-        embedded, kv_cache = self.layers(embedded, kv_cache, positions, mask, adarms_cond, deterministic)
+        layer_ids = jnp.arange(self.configs[0].depth, dtype=jnp.int32)
+        embedded, kv_cache = self.layers(embedded, kv_cache, positions, mask, adarms_cond, deterministic, layer_ids)
 
         assert all(e.dtype == jnp.dtype(self.embed_dtype) for e in embedded if e is not None)
 

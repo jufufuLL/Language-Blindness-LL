@@ -13,6 +13,7 @@ import flax.nnx as nnx
 from typing_extensions import override
 import tyro
 
+import openpi.models.anchoring as anchoring
 import openpi.models.model as _model
 import openpi.models.pi0_config as pi0_config
 import openpi.models.pi0_fast as pi0_fast
@@ -910,6 +911,54 @@ _CONFIGS = [
         ).get_freeze_filter(),
         # LoRA 关闭 EMA（openpi 官方 low-mem 微调也是 None）。
         ema_decay=None,
+    ),
+    #
+    # Language-blindness / instruction-anchor configs.
+    #
+    # Stage-2 训练：在已经真机验证过的 pi05_llbot checkpoint 之上，冻结全部主干，
+    # 只训练一个约 3.4 万参数的 instruction anchor（rank=8 的低秩残差 + bias）。
+    # 训练数据与 stage-1 完全相同，prompt 中刻意不含颜色等区分性属性词。
+    # 使用前必须把 weight_loader 的路径改成你自己的 stage-1 checkpoint。
+    TrainConfig(
+        name="pi05_llbot_anchor",
+        model=pi0_config.Pi0Config(
+            pi05=True,
+            action_horizon=10,
+            anchor=anchoring.AnchorConfig(enabled=True, rank=8, use_bias=True),
+        ),
+        data=LeRobotLLbotDataConfig(
+            repo_id="bag1029",
+            base_config=DataConfig(prompt_from_task=True),
+            assets=AssetsConfig(asset_id="bag1029"),
+        ),
+        # 指向 stage-1 全量微调得到的 checkpoint（把 10000 换成你实际选中的 step）。
+        # missing_regex 让 instruction_anchor 的参数保持随机初始化，其余参数全部加载。
+        weight_loader=weight_loaders.CheckpointWeightLoader(
+            "checkpoints/pi05_llbot/llbot_ft_bag1029/10000/params",
+            missing_regex=".*(lora|instruction_anchor).*",
+        ),
+        # 只训练 anchor，参数量极小；学习率可以比全量微调高一个量级。
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=100,
+            peak_lr=1e-3,
+            decay_steps=3_000,
+            decay_lr=1e-4,
+        ),
+        optimizer=_optimizer.AdamW(clip_gradient_norm=1.0),
+        num_train_steps=3_000,
+        batch_size=16,
+        fsdp_devices=1,
+        num_workers=4,
+        log_interval=50,
+        save_interval=500,
+        keep_period=1_000,
+        ema_decay=None,
+        # 冻结除 anchor 之外的所有参数。
+        freeze_filter=pi0_config.Pi0Config(
+            pi05=True,
+            action_horizon=10,
+            anchor=anchoring.AnchorConfig(enabled=True, rank=8, use_bias=True),
+        ).get_freeze_filter(),
     ),
     #
     # Fine-tuning Aloha configs.

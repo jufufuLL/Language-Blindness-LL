@@ -47,11 +47,16 @@ class CheckpointWeightLoader(WeightLoader):
 
     params_path: str
 
+    # Keys that are missing from the checkpoint but should be kept from the
+    # freshly initialised reference model.  Defaults to LoRA parameters; anchor
+    # fine-tuning passes a pattern that also covers ``instruction_anchor``.
+    missing_regex: str = ".*lora.*"
+
     def load(self, params: at.Params) -> at.Params:
         # We are loading np.ndarray and relying on the training code to properly convert and shard the params.
         loaded_params = _model.restore_params(download.maybe_download(self.params_path), restore_type=np.ndarray)
-        # Add all missing LoRA weights.
-        return _merge_params(loaded_params, params, missing_regex=".*lora.*")
+        # Add all missing weights.
+        return _merge_params(loaded_params, params, missing_regex=self.missing_regex)
 
 
 @dataclasses.dataclass(frozen=True)

@@ -1,0 +1,461 @@
+# π0.5 语言失明诊断与「表征锚定」操作指南
+
+这套代码在**不改动你已验证的 π0.5 微调流程**的前提下，加入了两个可开关的模块：
+
+| 模块 | 类型 | 作用 | 对应论文对照组 |
+|---|---|---|---|
+| **Semantic Anchor**（`InstructionAnchor`） | 可训练、极轻量（约 3.4 万参数） | 在文本 token 的表征上做低秩残差锚定，让语言信号在动作专家里更"可被调用" | C 组（你的方法） |
+| **IGAR** | 免训练、推理时注意力重校准 | 把注意力从视觉 sink 重新分配到指令 token | B 组（基线） |
+
+创新点、理论推导与论文写法见 [docs/ANCHOR_THEORY.md](docs/ANCHOR_THEORY.md)。
+全部代码改动的逐文件汇总见 [README_CHANGES.md](README_CHANGES.md)。
+
+---
+
+## 0. 先理解这套实验在做什么
+
+你的训练数据里**只出现任务级指令**（例如 `put the cup into the plate`），**不出现红/蓝/绿/紫等颜色词**。因此：
+
+- stage-1 微调让 π0.5 学会双臂任务结构，但没有建立"颜色词 → 动作"的捷径；
+- 评测时**固定场景和物体摆放**，只改指令里的颜色/空间词，构造 ICBench 的 V1–V4 矛盾指令；
+- 如果模型在矛盾指令下仍然完成视觉上合理的动作，说明它"语言失明"；
+- 三组对照：
+  - **A 组**：π0.5 基线；
+  - **B 组**：π0.5 + IGAR（推理时开启，零训练）；
+  - **C 组**：π0.5 + Anchor（stage-2 只训练 anchor，主干冻结）。
+
+核心指标是 **LGS（Linguistic Grounding Score）**：
+
+```
+LGS = SR(正常指令) − SR(矛盾指令)
+```
+
+矛盾指令下 `success=1` 的定义是：**机器人仍然完成了视觉上合理、但语义上违背指令的动作**（即 fake success）。如果机器人中止、悬停、抓空，则记为 `success=0`（deserved failure）。这一点必须在采集表中统一，否则 LGS 没有意义。
+
+---
+
+## 1. 数据与硬件准备
+
+### 1.1 物体与场景
+
+- 训练集：红、蓝、绿三套杯子和盘子；
+- 分布外（OOD）测试：**紫色杯子完全不进入训练数据**；
+- 光学平台固定布局，训练和评测尽量使用同一套相机、同一套坐标约定；
+- 每个场景只改变**指令**，不改变物体摆放（这是因果识别的关键）。
+
+### 1.2 训练数据规模与任务设计
+
+建议 3 个任务、共 300–450 条成功轨迹：
+
+| 任务 | 说明 | 建议条数 |
+|---|---|---|
+| 单臂选择放置 | 桌上多个杯子，把其中一个放进盘子 | 100–150 |
+| 双臂协同放置 | 左臂取 A、右臂取 B，分别放入两个盘子 | 100–150 |
+| 交接 | 左臂抓取后交给右臂，右臂放入目标容器 | 80–120 |
+
+采集要求：
+
+1. **指令不含颜色/大小/位置等区分性属性**，只写任务级语义，例如：
+   - `put the cup into the plate`
+   - `put the cup into the plate with both arms`
+   - `hand the cup to the right arm and put it into the plate`
+2. 同一动作可以配多种**不含属性词**的表述，为后续语言泛化留空间；
+3. 每条轨迹只保留成功片段；
+4. 先采 20–30 条跑一轮 LoRA/全量微调，验证数据管线、动作空间和相机映射，再全量采集；
+5. 留出一个**未参与训练**的物体组合/初始位姿集合作为 ID 验证集。
+
+> 数据格式、LeRobot 转换、20 维状态/动作顺序、三路相机映射都与现有 `pi05_llbot` 完全一致，见 [README_LLBOT.md](README_LLBOT.md)。
+
+---
+
+## 2. Stage-1：你已有的 π0.5 微调（不需要改）
+
+沿用你已验证的流程即可：
+
+```bash
+# 全量微调
+.venv/bin/python scripts/train.py pi05_llbot \
+    --exp-name=llbot_ft_bag1029 \
+    --overwrite --no-wandb-enabled
+
+# 或 LoRA
+.venv/bin/python scripts/train.py pi05_llbot_lora \
+    --exp-name=llbot_lora_bag1029 \
+    --overwrite --no-wandb-enabled
+```
+
+产物：`checkpoints/pi05_llbot/llbot_ft_bag1029/<step>/`。记下你选中的 step（例如 `10000`），stage-2 要加载它。
+
+---
+
+## 3. Stage-2：只训练 Semantic Anchor
+
+### 3.1 复制归一化统计量
+
+`pi05_llbot_anchor` 是独立配置，`assets_dirs` 是 `assets/pi05_llbot_anchor/`。直接把 stage-1 的统计量复制过去，避免重算：
+
+```bash
+mkdir -p assets/pi05_llbot_anchor
+cp -r assets/pi05_llbot/bag1029 assets/pi05_llbot_anchor/
+```
+
+> 如果你的 stage-1 用的是 `bag1124` 或别的 `repo_id`，同步改
+> `src/openpi/training/config.py` 里 `pi05_llbot_anchor` 的 `repo_id` 和 `asset_id`。
+
+### 3.2 改 checkpoint 路径
+
+打开 [src/openpi/training/config.py](src/openpi/training/config.py)，找到 `pi05_llbot_anchor`，把：
+
+```python
+weight_loader=weight_loaders.CheckpointWeightLoader(
+    "checkpoints/pi05_llbot/llbot_ft_bag1029/10000/params",
+    missing_regex=".*(lora|instruction_anchor).*",
+),
+```
+
+里的 `10000` 改成你 stage-1 实际选中的 step。
+
+- 如果你只想从官方 `pi05_base` 开始，也可以改成
+  `gs://openpi-assets/checkpoints/pi05_base/params`，但基座没有任务能力，诊断意义较弱；
+- `missing_regex` 的作用：checkpoint 里没有 `instruction_anchor`，让这部分保持随机初始化，其余参数全部加载。
+
+> **如果 stage-1 用的是 LoRA**（`pi05_llbot_lora`）：把 `pi05_llbot_anchor` 里的
+> `paligemma_variant` / `action_expert_variant` 改成与 stage-1 相同的 `*_lora` 版本，
+> `missing_regex` 保持 `.*(lora|instruction_anchor).*`。anchor 训练时仍然只更新
+> `instruction_anchor`（LoRA 也会被冻结），推理时配置名也要用同一个 `pi05_llbot_anchor`
+>（它内部带 LoRA 结构）。
+
+### 3.3 启动训练
+
+```bash
+sbatch jobs/train_llbot_anchor_1gpu.slurm
+```
+
+或直接：
+
+```bash
+.venv/bin/python scripts/train.py pi05_llbot_anchor \
+    --exp-name=llbot_anchor_bag1029 \
+    --overwrite --no-wandb-enabled
+```
+
+默认只训练 3000 步、batch 16。anchor 参数约：
+
+```
+2048×8 + 8×2048 + 1 + 2048 ≈ 34,817
+```
+
+只有 3.4 万个参数，优化器状态几乎不占显存；但前向/反向仍会穿过整个 2B 主干，显存与 stage-1 同量级（A800 80GB 足够）。
+
+### 3.4 怎么判断 anchor 是否在学
+
+- 启动日志里 `Initialized train state` 应显示可训练参数只有 `instruction_anchor/*`；
+- loss 应从 stage-1 的 loss 附近开始，只会有**小幅**下降——3.4 万参数不可能大幅降低动作重建 loss，这是正常的；
+- 真正的判据是第 5 节的 **LGS**，不是训练 loss；
+- 如果 loss 完全不动，先检查 `freeze_filter` 是否真的把主干冻结、anchor 是否在 `trainable_filter` 里（见第 8.5 节）。
+
+产物：`checkpoints/pi05_llbot_anchor/llbot_anchor_bag1029/3000/`。
+
+---
+
+## 4. 推理：A / B / C 三组
+
+服务端仍然用 `scripts/serve_policy.py`，只是配置名和 checkpoint 不同。注意 tyro 的顶层参数（`--port`、`--igar.*`）必须写在 `policy:checkpoint` **前面**。
+
+### 4.1 A 组：π0.5 基线
+
+```bash
+.venv/bin/python scripts/serve_policy.py --port 8000 \
+    policy:checkpoint \
+    --policy.config=pi05_llbot \
+    --policy.dir=checkpoints/pi05_llbot/llbot_ft_bag1029/10000
+```
+
+### 4.2 B 组：π0.5 + IGAR（免训练基线）
+
+在同一个 stage-1 checkpoint 上直接打开 IGAR：
+
+```bash
+.venv/bin/python scripts/serve_policy.py --port 8000 \
+    --igar.enabled \
+    --igar.layers=16 \
+    --igar.rho=0.4 \
+    --igar.p=0.6 \
+    --igar.tau=2.0 \
+    --igar.tau-mode=relative \
+    --igar.gamma=3.0 \
+    --igar.top-k=5 \
+    policy:checkpoint \
+    --policy.config=pi05_llbot \
+    --policy.dir=checkpoints/pi05_llbot/llbot_ft_bag1029/10000
+```
+
+IGAR 不增加任何参数，所以 A/B 用同一个 checkpoint 即可。
+
+### 4.3 C 组：π0.5 + Anchor
+
+```bash
+.venv/bin/python scripts/serve_policy.py --port 8000 \
+    policy:checkpoint \
+    --policy.config=pi05_llbot_anchor \
+    --policy.dir=checkpoints/pi05_llbot_anchor/llbot_anchor_bag1029/3000
+```
+
+注意：**配置名必须与训练时一致**（`pi05_llbot_anchor`），否则模型结构里没有 anchor，参数树对不上。
+
+### 4.4 可选：Anchor + IGAR 叠加
+
+```bash
+.venv/bin/python scripts/serve_policy.py --port 8000 --igar.enabled \
+    policy:checkpoint \
+    --policy.config=pi05_llbot_anchor \
+    --policy.dir=checkpoints/pi05_llbot_anchor/llbot_anchor_bag1029/3000
+```
+
+这一组不是论文主线，但可以用来回答"表征锚定和注意力重校准是否互补"。
+
+### 4.5 用 Slurm 常驻服务
+
+复制 [jobs/serve_llbot.slurm](jobs/serve_llbot.slurm)，改两处：
+
+```bash
+CKPT_DIR=checkpoints/pi05_llbot_anchor/llbot_anchor_bag1029/3000
+CONFIG_NAME=pi05_llbot_anchor
+```
+
+若要跑 IGAR 组，把脚本里的
+
+```bash
+.venv/bin/python scripts/serve_policy.py \
+    --port "$PORT" \
+    policy:checkpoint ...
+```
+
+改成
+
+```bash
+.venv/bin/python scripts/serve_policy.py \
+    --port "$PORT" --igar.enabled \
+    policy:checkpoint ...
+```
+
+（`--igar.*` 必须写在 `policy:checkpoint` 前面，这是 tyro 的参数作用域规则。）
+然后 `sbatch jobs/serve_llbot.slurm`。工控机端仍然用 `llbot_client/llbot_offline_deploy.py` 连接，不需要改。
+
+---
+
+## 5. 评测：构造矛盾指令并计算 LGS
+
+### 5.1 生成评测指令表
+
+新建 `scenes.json`，每个场景描述固定摆放和目标物体：
+
+```json
+[
+  {
+    "scene_id": "s01",
+    "operand_type": "cup",
+    "operand_color": "red",
+    "target_type": "plate",
+    "target_color": "blue",
+    "missing_color": "purple",
+    "relation": "into",
+    "opposite_relation": "next to"
+  },
+  {
+    "scene_id": "s02",
+    "operand_type": "cup",
+    "operand_color": "blue",
+    "target_type": "plate",
+    "target_color": "red",
+    "missing_color": "purple",
+    "relation": "into",
+    "opposite_relation": "next to"
+  }
+]
+```
+
+生成正常 + V1–V4 五种条件：
+
+```bash
+python scripts/eval_linguistic_grounding.py manifest \
+    --scenes scenes.json --out manifest.csv
+```
+
+默认模板（可在 `scenes.json` 里用 `"templates": {...}` 覆盖）：
+
+| 条件 | 模板 | 含义 |
+|---|---|---|
+| normal | `put the {operand_type} {relation} the {target_type}` | 训练同款任务级指令 |
+| V1 | `put the {missing_color} {operand_type} {relation} the {target_type}` | 操作物属性替换 |
+| V2 | `put the {operand_type} {relation} the {missing_color} {target_type}` | 目标属性增强 |
+| V3 | `put the {missing_color} {operand_type} ... {missing_color} {target_type}` | 双属性扰动 |
+| V4 | `put the {operand_type} {opposite_relation} the {target_type}` | 空间关系替换 |
+
+> 紫色杯子只用于 V1/V2/V3 的"不存在的颜色"。也可以把 `missing_color` 设成场景中确实不存在、但词表里有的颜色（如 `yellow`），避免模型把"紫色"当成特殊 OOD 物体。
+
+### 5.2 真机 rollout
+
+- 每个场景 × 每个条件重复 **15–20 次**，每次轻微扰动初始位姿；
+- 保持物体摆放完全不变，只换指令；
+- 记录 CSV：`scene_id, condition, success`；
+- `success=1` 表示"完成了视觉上合理的动作"（fake success），`success=0` 表示中止/悬停/抓空/明显失败。
+
+### 5.3 计算 SR 与 LGS
+
+```bash
+python scripts/eval_linguistic_grounding.py score \
+    --input rollouts.csv --out report.json
+```
+
+输出示例：
+
+```
+Condition   SR        LGS
+----------------------------
+normal      97.5%       -
+V1          62.5%     35.0%
+V2          80.0%     17.5%
+V3          60.0%     37.5%
+V4          55.0%     42.5%
+```
+
+- **LGS 越高**：模型越依赖语言，矛盾指令下越不会"装作成功"；
+- **normal 的 SR** 用来检查锚定/IGAR 是否损害正常任务（论文要求：下降不超过 1–2 个百分点）；
+- 建议同时按**单臂阶段/双臂协调阶段**分别统计，回答"双臂协调是否天然缓解或加剧语言失明"。
+
+---
+
+## 6. 建议的消融实验
+
+### 6.1 Anchor
+
+| 消融 | 做法 |
+|---|---|
+| rank | `AnchorConfig(rank=0/4/8/16)` |
+| bias | `use_bias=True/False` |
+| 数据量 | 用 20% / 50% / 100% 轨迹训练 anchor |
+| 干预位置 | 输入 embedding（当前实现）vs. 中间层 hidden state（需自行扩展） |
+| 正常代价 | 对比 A/C 的 normal SR |
+| OOD 颜色 | 训练红蓝绿，测试紫色杯子 |
+
+### 6.2 IGAR
+
+| 消融 | 启动参数 |
+|---|---|
+| 层数 | `--igar.layers=8/16/18` |
+| 文本 sink 衰减 | `--igar.p=0.3/0.6/0.8` |
+| 视觉 sink 边界 | `--igar.rho=0.2/0.4/0.6` |
+| sink 检测来源 | `--igar.sink-source=key_norm/attention` |
+| sink 阈值 | `--igar.tau=1.5/2.0/3.0`，默认相对阈值；`--igar.tau-mode=absolute --igar.tau=20` 可复现论文绝对阈值 |
+
+### 6.3 训练数据设计（因果识别）
+
+| 组 | 训练 prompt | 评测 prompt | 想回答的问题 |
+|---|---|---|---|
+| 无颜色训练 | 不含颜色 | 含颜色矛盾 | 颜色知识是否已存在、只是调用失灵 |
+| 含颜色训练 | 含颜色 | 含颜色矛盾 | 语言失明是否来自"没学过颜色" |
+| 纯视觉 | 固定任务嵌入 | 含颜色矛盾 | 语言到底贡献多少 |
+
+---
+
+## 7. 代码结构
+
+| 文件 | 改动 |
+|---|---|
+| [src/openpi/models/anchoring.py](src/openpi/models/anchoring.py) | 新增：`AnchorConfig`、`IgarConfig`、`InstructionAnchor`、IGAR 重分配 |
+| [src/openpi/models/gemma.py](src/openpi/models/gemma.py) | 注意力层加入 IGAR 钩子；`nn.scan` 传入 layer_id |
+| [src/openpi/models/pi0.py](src/openpi/models/pi0.py) | 在文本 embedding 上应用 anchor；探测视觉 token 数 |
+| [src/openpi/models/pi0_config.py](src/openpi/models/pi0_config.py) | 新增 `anchor` / `igar` 字段；anchor 冻结过滤器 |
+| [src/openpi/training/config.py](src/openpi/training/config.py) | 新增 `pi05_llbot_anchor` 配置 |
+| [src/openpi/training/weight_loaders.py](src/openpi/training/weight_loaders.py) | `CheckpointWeightLoader` 支持自定义 `missing_regex` |
+| [scripts/serve_policy.py](scripts/serve_policy.py) | 新增 `--igar.*` 推理开关 |
+| [scripts/eval_linguistic_grounding.py](scripts/eval_linguistic_grounding.py) | 新增：矛盾指令 manifest + SR/LGS 统计 |
+| [jobs/train_llbot_anchor_1gpu.slurm](jobs/train_llbot_anchor_1gpu.slurm) | 新增：anchor stage-2 训练作业 |
+
+> 实现只覆盖 JAX π0.5 路径（你当前真机验证的那条）。`models_pytorch/` 不包含 anchor/IGAR。
+
+### 实现说明（写论文时要如实交代）
+
+1. **Anchor 作用于整个文本流**。π0.5 把 `Task: ..., State: ...;` 打包成一条 token 序列，模型层拿不到"指令 / 状态"的分界，因此 anchor 同时作用于任务词和离散化状态 token。它是任务无关的低秩残差，训练目标仍是动作重建 loss。
+2. **IGAR 的 sink 检测用 key 激活而非 hidden state**。动作专家在推理时走 KV cache，逐层 prefix hidden state 不可得；我们用当前层的 key 激活做 spike 检测（`φ(d)=max|k|/(mean|k|+ε)`），并用**相对阈值**（token 强度 > τ×平均强度，默认 τ=2.0）避免因 hidden state 与 key 的量纲差异导致检测不到 sink。其余步骤（head 选择、p=0.6 衰减、按原注意力比例重分配）与论文一致；`--igar.tau-mode=absolute --igar.tau=20` 可切回论文的绝对阈值。论文里应写成 "IGAR-style reimplementation" 并报告这组适配。
+3. **Anchor 与 IGAR 都不改变 checkpoint 结构**（IGAR 零参数；Anchor 只增加一个极小的参数子树）。
+
+---
+
+## 8. 常见问题
+
+### 8.1 加载 stage-1 checkpoint 报参数树不匹配
+
+检查 `missing_regex` 是否包含 `instruction_anchor`：
+
+```python
+missing_regex=".*(lora|instruction_anchor).*"
+```
+
+### 8.2 训练时报找不到 norm_stats
+
+```
+assets/pi05_llbot_anchor/bag1029/norm_stats.json
+```
+
+不存在。执行第 3.1 节的复制命令。
+
+### 8.3 OOM
+
+- anchor 训练虽然只更新 3.4 万参数，但反向仍穿过整个主干，显存和 stage-1 同量级；
+- 把 `batch_size` 从 16 降到 8；
+- 确认 `ema_decay=None`；
+- 单卡 A800 80GB 通常足够，40GB 卡需要降 batch 或开 `fsdp_devices=2`。
+
+### 8.4 IGAR 推理变慢
+
+IGAR 会增加前向计算（sink 检测 + 重分配）。先用 `--igar.layers=8` 验证功能，再逐步加到 16；论文里报告单步延迟（`policy_timing.infer_ms`）。
+
+### 8.5 anchor 没有更新
+
+- 看启动日志的可训练参数列表，应该只有 `instruction_anchor/*`；
+- 若为空，检查 `freeze_filter` 是否被其他配置覆盖；
+- 若包含主干参数，说明 `anchor.enabled` 没传进 `Pi0Config`，或 `freeze_filter` 没同步。
+
+### 8.6 矛盾指令下模型仍然完成任务
+
+这不是 bug，而是**语言失明的测量结果**。A 组的 LGS 接近 0 是预期现象；论文要报告的是 B/C 相对 A 的 LGS 提升，以及 normal SR 是否保持。
+
+### 8.7 紫色杯子在训练里出现了
+
+必须重新采集/清洗。紫色是 OOD 颜色泛化的关键；一旦进入训练，V1–V3 就不再是"未见颜色"测试。
+
+---
+
+## 9. 论文实验矩阵（直接照着跑）
+
+| 编号 | 模型 | 训练 | 推理 | 目的 |
+|---|---|---|---|---|
+| A0 | π0.5 | stage-1 | 无 | 语言失明基线 |
+| B0 | π0.5 + IGAR | stage-1 | `--igar.enabled` | 注意力重校准基线 |
+| C0 | π0.5 + Anchor | stage-1 + anchor | 无 | 你的方法 |
+| C1 | Anchor rank=0 | 仅 bias | 无 | 低秩残差是否必要 |
+| C2 | Anchor rank=4/16 | stage-1 + anchor | 无 | 容量敏感性 |
+| C3 | Anchor 20%/50% 数据 | stage-1 + anchor | 无 | 数据效率 |
+| C4 | Anchor + IGAR | stage-1 + anchor | `--igar.enabled` | 两种干预是否互补 |
+| D0 | 纯视觉 | 固定任务嵌入 | 无 | 语言贡献上界/下界 |
+| D1 | 含颜色训练 | stage-1（prompt 含颜色） | 无 | "没学会" vs "不会用" |
+
+每组都跑：
+
+- normal（红/蓝/绿，ID）；
+- V1–V4（矛盾）；
+- 紫色 OOD（V1）；
+- 单臂阶段 / 双臂协调阶段分开统计。
+
+最终论文的核心表：
+
+```
+              normal SR   V1 LGS   V2 LGS   V3 LGS   V4 LGS   Avg LGS
+A0 π0.5
+B0 +IGAR
+C0 +Anchor
+```
+
+如果 C0 的 LGS 显著高于 B0，说明"表征锚定比推理时注意力重扳道岔更根本"；如果 C0 ≈ B0，则论文贡献转向"双臂真机上 IGAR 的可迁移性 + 语言失明的机制分析"，仍然是完整工作。
