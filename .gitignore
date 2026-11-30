@@ -168,6 +168,6 @@ cython_debug/
 #.idea/
 
 # 预训练权重缓存目录（openpi.shared.download 默认下载到此）
-models/
+/models/
 datasets/
 checkpoints/

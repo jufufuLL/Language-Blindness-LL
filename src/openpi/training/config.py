@@ -924,17 +924,21 @@ _CONFIGS = [
         model=pi0_config.Pi0Config(
             pi05=True,
             action_horizon=10,
+            # stage-1 用的是 LoRA（pi05_llbot_lora），这里必须用相同的 *_lora 结构，
+            # 否则 checkpoint 里的 LoRA 参数对不上。anchor 训练时 LoRA 也会被冻结。
+            paligemma_variant="gemma_2b_lora",
+            action_expert_variant="gemma_300m_lora",
             anchor=anchoring.AnchorConfig(enabled=True, rank=8, use_bias=True),
         ),
         data=LeRobotLLbotDataConfig(
-            repo_id="bag1029",
+            repo_id="bag1124",
             base_config=DataConfig(prompt_from_task=True),
-            assets=AssetsConfig(asset_id="bag1029"),
+            assets=AssetsConfig(asset_id="bag1124"),
         ),
         # 指向 stage-1 全量微调得到的 checkpoint（把 10000 换成你实际选中的 step）。
         # missing_regex 让 instruction_anchor 的参数保持随机初始化，其余参数全部加载。
         weight_loader=weight_loaders.CheckpointWeightLoader(
-            "checkpoints/pi05_llbot/llbot_ft_bag1029/10000/params",
+            "/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1124/10000/params",
             missing_regex=".*(lora|instruction_anchor).*",
         ),
         # 只训练 anchor，参数量极小；学习率可以比全量微调高一个量级。
@@ -953,10 +957,12 @@ _CONFIGS = [
         save_interval=500,
         keep_period=1_000,
         ema_decay=None,
-        # 冻结除 anchor 之外的所有参数。
+        # 冻结除 anchor 之外的所有参数（含 LoRA）。
         freeze_filter=pi0_config.Pi0Config(
             pi05=True,
             action_horizon=10,
+            paligemma_variant="gemma_2b_lora",
+            action_expert_variant="gemma_300m_lora",
             anchor=anchoring.AnchorConfig(enabled=True, rank=8, use_bias=True),
         ).get_freeze_filter(),
     ),
