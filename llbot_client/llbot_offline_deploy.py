@@ -583,6 +583,7 @@ def run_loop(
     replan_steps: int,
     use_async: bool = True,
     smoother: Optional[ActionSmoother] = None,
+    dump_obs: Optional[str] = None,
 ) -> None:
     """推理-控制循环（异步推理 + 防回抽平滑）
 
@@ -606,6 +607,7 @@ def run_loop(
     fallback_count = 0
     trigger_threshold: Optional[int] = None
     total_latency_ms = 0.0
+    obs_dumped = False
 
     def _async_infer_task(obs: dict, infer_id: int) -> dict:
         t0 = time.time()
@@ -619,7 +621,7 @@ def run_loop(
             return {"success": False, "error": str(e), "infer_id": infer_id}
 
     def _trigger_infer(step: int) -> None:
-        nonlocal pending_infer, infer_count, infer_trigger_step
+        nonlocal pending_infer, infer_count, infer_trigger_step, obs_dumped
         if pending_infer is not None and not pending_infer.done():
             return
         infer_count += 1
@@ -628,6 +630,12 @@ def run_loop(
         state = robot.get_state()          # 头部 state 已在 get_state 里置 0
         images = robot.get_images()        # 已做 224x224 RGB 预处理
         observation = {"state": state, "images": images, "prompt": prompt}
+        if dump_obs and not obs_dumped:
+            payload = {"state": np.asarray(state)}
+            payload.update({f"images_{k}": np.asarray(v) for k, v in images.items()})
+            np.savez(dump_obs, **payload)
+            obs_dumped = True
+            logger.info("[DUMP] 已保存首帧观测到 %s", dump_obs)
         obs_ms = (time.time() - t0) * 1000.0
         logger.info("[ASYNC] 触发推理#%d ts=%s step=%d queue=%d obs_prep=%.1fms",
                     infer_count, _ts(), step, len(action_queue), obs_ms)
@@ -786,6 +794,8 @@ def main():
     parser.add_argument("--config-name", type=str, default="pi05_llbot_lora", help="训练配置名")
     parser.add_argument("--device", type=str, default="cuda", help="推理设备")
     parser.add_argument("--prompt", type=str, default=None, help="语言指令（--serve 模式可省略）")
+    parser.add_argument("--dump-obs", type=str, default=None,
+                        help="把首帧观测（state+三路图像）保存为 npz，供诊断脚本复现")
     parser.add_argument("--ws-host", type=str, default=None,
                         help="WebSocket 推理服务器地址（指定则使用远程推理）")
     parser.add_argument("--ws-port", type=int, default=8000, help="WebSocket 推理服务器端口")
@@ -874,6 +884,7 @@ def main():
             replan_steps=args.replan_steps,
             use_async=not args.sync,
             smoother=smoother,
+            dump_obs=args.dump_obs,
         )
     except KeyboardInterrupt:
         logger.info("用户中断")

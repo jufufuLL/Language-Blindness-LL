@@ -165,10 +165,10 @@ sbatch jobs/train_llbot_anchor_1gpu.slurm
 ### 4.1 A 组：π0.5 基线
 
 ```bash
-.venv/bin/python scripts/serve_policy.py --port 8000 \
+.venv/bin/python scripts/serve_policy.py --port 5927 \
     policy:checkpoint \
-    --policy.config=pi05_llbot \
-    --policy.dir=checkpoints/pi05_llbot/llbot_ft_bag1029/10000
+    --policy.config=pi05_llbot_lora \
+    --policy.dir=checkpoints/pi05_llbot_lora/llbot_lora_bag1124/10000
 ```
 
 ### 4.2 B 组：π0.5 + IGAR（免训练基线）
@@ -195,10 +195,10 @@ IGAR 不增加任何参数，所以 A/B 用同一个 checkpoint 即可。
 ### 4.3 C 组：π0.5 + Anchor
 
 ```bash
-.venv/bin/python scripts/serve_policy.py --port 8000 \
+.venv/bin/python scripts/serve_policy.py --port 5927 \
     policy:checkpoint \
     --policy.config=pi05_llbot_anchor \
-    --policy.dir=checkpoints/pi05_llbot_anchor/llbot_anchor_bag1029/3000
+    --policy.dir=checkpoints/pi05_llbot_anchor/llbot_anchor_bag1124/2999
 ```
 
 注意：**配置名必须与训练时一致**（`pi05_llbot_anchor`），否则模型结构里没有 anchor，参数树对不上。

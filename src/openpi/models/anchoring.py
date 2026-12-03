@@ -102,6 +102,25 @@ class IgarConfig:
 # ---------------------------------------------------------------------------
 
 
+class _Kernel(nnx.Module):
+    """Bias-free linear layer that owns exactly one ``kernel`` parameter.
+
+    ``nnx.Linear(..., use_bias=False)`` keeps a ``None``-valued bias parameter,
+    which is dropped when the checkpoint is saved and therefore breaks reloading.
+    This tiny module avoids that by not creating a bias parameter at all.
+    """
+
+    def __init__(self, in_features: int, out_features: int, *, zero_init: bool, rngs: nnx.Rngs):
+        if zero_init:
+            kernel = jnp.zeros((in_features, out_features), dtype=jnp.float32)
+        else:
+            kernel = nnx.initializers.lecun_normal()(rngs.params(), (in_features, out_features), jnp.float32)
+        self.kernel = nnx.Param(kernel)
+
+    def __call__(self, x: jax.Array) -> jax.Array:
+        return x @ self.kernel[...].astype(x.dtype)
+
+
 class InstructionAnchor(nnx.Module):
     """A low-rank residual adapter applied to text-token embeddings.
 
@@ -129,14 +148,8 @@ class InstructionAnchor(nnx.Module):
         self.rank = rank
         self.detach_input = detach_input
         if rank > 0:
-            self.down = nnx.Linear(width, rank, use_bias=False, rngs=rngs)
-            self.up = nnx.Linear(
-                rank,
-                width,
-                use_bias=False,
-                kernel_init=jax.nn.initializers.zeros,
-                rngs=rngs,
-            )
+            self.down = _Kernel(width, rank, zero_init=False, rngs=rngs)
+            self.up = _Kernel(rank, width, zero_init=True, rngs=rngs)
         else:
             # rank=0 is the "bias only" ablation.
             self.down = None
