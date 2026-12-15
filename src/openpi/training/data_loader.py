@@ -11,6 +11,7 @@ import jax.numpy as jnp
 import lerobot.common.datasets.lerobot_dataset as lerobot_dataset
 import numpy as np
 import torch
+import torch.utils.data
 
 import openpi.models.model as _model
 import openpi.training.config as _config
@@ -128,16 +129,9 @@ class FakeDataset(Dataset):
         return self._num_samples
 
 
-def create_torch_dataset(
-    data_config: _config.DataConfig, action_horizon: int, model_config: _model.BaseModelConfig
+def _create_single_lerobot_dataset(
+    repo_id: str, data_config: _config.DataConfig, action_horizon: int
 ) -> Dataset:
-    """Create a dataset for training."""
-    repo_id = data_config.repo_id
-    if repo_id is None:
-        raise ValueError("Repo ID is not set. Cannot create dataset.")
-    if repo_id == "fake":
-        return FakeDataset(model_config, num_samples=1024)
-
     # 优先从本地 datasets/ 目录加载（官方逻辑默认只查 HuggingFace Hub）。
     local_path = pathlib.Path.cwd() / "datasets" / repo_id
     root = str(local_path) if local_path.exists() else None
@@ -148,7 +142,7 @@ def create_torch_dataset(
 
     dataset_meta = lerobot_dataset.LeRobotDatasetMetadata(repo_id, root=root)
     dataset = lerobot_dataset.LeRobotDataset(
-        data_config.repo_id,
+        repo_id,
         root=root,
         delta_timestamps={
             key: [t / dataset_meta.fps for t in range(action_horizon)] for key in data_config.action_sequence_keys
@@ -159,6 +153,29 @@ def create_torch_dataset(
         dataset = TransformedDataset(dataset, [_transforms.PromptFromLeRobotTask(dataset_meta.tasks)])
 
     return dataset
+
+
+def create_torch_dataset(
+    data_config: _config.DataConfig, action_horizon: int, model_config: _model.BaseModelConfig
+) -> Dataset:
+    """Create a dataset for training."""
+    repo_id = data_config.repo_id
+    if repo_id is None:
+        raise ValueError("Repo ID is not set. Cannot create dataset.")
+    if repo_id == "fake":
+        return FakeDataset(model_config, num_samples=1024)
+
+    # Multi-task: concatenate several LeRobot repos.  Each repo is wrapped with
+    # its own PromptFromLeRobotTask so the per-task instruction is preserved.
+    multi_repo_ids = tuple(getattr(data_config, "multi_repo_ids", ()))
+    if multi_repo_ids:
+        logging.info(f"Loading multi-task datasets: {list(multi_repo_ids)}")
+        datasets = [
+            _create_single_lerobot_dataset(repo, data_config, action_horizon) for repo in multi_repo_ids
+        ]
+        return torch.utils.data.ConcatDataset(datasets)
+
+    return _create_single_lerobot_dataset(str(repo_id), data_config, action_horizon)
 
 
 def create_rlds_dataset(

@@ -1,0 +1,11 @@
+Downloading data:   0%|          | 0/47 [00:00<?, ?files/s]Downloading data: 100%|██████████| 47/47 [00:00<00:00, 228426.75files/s]
+Generating train split: 0 examples [00:00, ? examples/s]Generating train split: 15066 examples [00:00, 110771.71 examples/s]
+╭─ Required options ──────────────────────────────────╮
+│ The following arguments are required: --config-name │
+│ ─────────────────────────────────────────────────── │
+│ Argument helptext:                                  │
+│     --config-name STR                               │
+│         (required)                                  │
+│ ─────────────────────────────────────────────────── │
+│ For full helptext, run compute_norm_stats.py --help │
+╰─────────────────────────────────────────────────────╯

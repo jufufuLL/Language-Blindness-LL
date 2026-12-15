@@ -92,6 +92,10 @@ class DataConfig:
     # If true, will use the LeRobot dataset task to define the prompt.
     prompt_from_task: bool = False
 
+    # Additional LeRobot repos concatenated with ``repo_id`` for multi-task training.
+    # Used by the torch dataset loader; empty means single-repo behaviour.
+    multi_repo_ids: Sequence[str] = ()
+
     # Only used for RLDS data loader (ie currently only used for DROID).
     rlds_data_dir: str | None = None
     # Action space for DROID dataset.
@@ -312,6 +316,10 @@ class LeRobotLLbotDataConfig(DataConfigFactory):
         )
     )
     action_sequence_keys: Sequence[str] = ("action",)
+    # Optional extra LeRobot repos to concatenate with ``repo_id`` for multi-task
+    # training.  Each repo keeps its own task strings (prompt), so instructions
+    # can differ across tasks.  Empty means the normal single-repo behaviour.
+    multi_repo_ids: Sequence[str] = ()
 
     @override
     def create(self, assets_dirs: pathlib.Path, model_config: _model.BaseModelConfig) -> DataConfig:
@@ -330,8 +338,14 @@ class LeRobotLLbotDataConfig(DataConfigFactory):
 
         model_transforms = ModelTransformFactory(default_prompt=self.default_prompt)(model_config)
 
+        base_config = self.create_base_config(assets_dirs, model_config)
+        if self.multi_repo_ids:
+            base_config = dataclasses.replace(
+                base_config, multi_repo_ids=tuple(self.multi_repo_ids)
+            )
+
         return dataclasses.replace(
-            self.create_base_config(assets_dirs, model_config),
+            base_config,
             repack_transforms=self.repack_transforms,
             data_transforms=data_transforms,
             model_transforms=model_transforms,
@@ -910,6 +924,50 @@ _CONFIGS = [
             action_expert_variant="gemma_300m_lora",
         ).get_freeze_filter(),
         # LoRA 关闭 EMA（openpi 官方 low-mem 微调也是 None）。
+        ema_decay=None,
+    ),
+
+    # 多任务指令实验：把 bag1029_47（黑笔→笔筒，已剔除坏数据）与 bag1124（杯子→盘子）
+    # 拼在一起训练，让语言指令真正区分两种行为。用于验证「微调后语言通路是否还能用」。
+    # 两个 repo 的 task 文本由各自的 PromptFromLeRobotTask 注入，互不覆盖。
+    TrainConfig(
+        name="pi05_llbot_multitask_lora",
+        model=pi0_config.Pi0Config(
+            pi05=True,
+            action_horizon=10,
+            paligemma_variant="gemma_2b_lora",
+            action_expert_variant="gemma_300m_lora",
+        ),
+        data=LeRobotLLbotDataConfig(
+            # repo_id 只作为 assets/输出目录名；实际数据来自 multi_repo_ids。
+            repo_id="bag_multi",
+            multi_repo_ids=("bag1029_47", "bag1124"),
+            base_config=DataConfig(prompt_from_task=True),
+            assets=AssetsConfig(asset_id="bag_multi"),
+        ),
+        # 使用本地的 pi05_base（旧项目里已下载好的权重），避免依赖 gs:// 网络。
+        weight_loader=weight_loaders.CheckpointWeightLoader(
+            "/public/home/samdingbc005/projects/LL_project/LL_openpi_1014/models/openpi-assets/checkpoints/pi05_base/params"
+        ),
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=1_000,
+            peak_lr=5e-5,
+            decay_steps=10_000,
+            decay_lr=5e-5,
+        ),
+        # 两套数据合计 ~26k 帧；batch=32 时约 820 步/epoch，10000 步 ≈ 12 epoch。
+        num_train_steps=10_000,
+        batch_size=32,
+        fsdp_devices=1,
+        num_workers=4,
+        log_interval=50,
+        save_interval=2_500,
+        keep_period=2_500,
+        freeze_filter=pi0_config.Pi0Config(
+            pi05=True,
+            paligemma_variant="gemma_2b_lora",
+            action_expert_variant="gemma_300m_lora",
+        ).get_freeze_filter(),
         ema_decay=None,
     ),
     #

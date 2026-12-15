@@ -23,6 +23,7 @@ Interpretation:
 """
 
 import argparse
+import dataclasses
 import gc
 import pathlib
 import sys
@@ -32,6 +33,7 @@ import numpy as np
 # Make the repo importable when the script is launched from the repo root.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "src"))
 
+from openpi.models import anchoring  # noqa: E402
 from openpi.policies import policy_config as _policy_config  # noqa: E402
 from openpi.training import config as _config  # noqa: E402
 
@@ -59,8 +61,24 @@ def make_observation(prompt: str, obs_npz: str | None) -> dict:
     return {"state": state, "images": images, "prompt": prompt}
 
 
-def load_policy(config_name: str, checkpoint: str):
+def load_policy(config_name: str, checkpoint: str, enable_igar: bool = False):
     train_config = _config.get_config(config_name)
+    if enable_igar:
+        igar = anchoring.IgarConfig(
+            enabled=True,
+            layers=ARGS.igar_layers,
+            rho=ARGS.igar_rho,
+            alpha=ARGS.igar_alpha,
+            p=ARGS.igar_p,
+            tau=ARGS.igar_tau,
+            tau_mode=ARGS.igar_tau_mode,
+            gamma=ARGS.igar_gamma,
+            top_k=ARGS.igar_top_k,
+            sink_source=ARGS.igar_sink_source,
+        )
+        train_config = dataclasses.replace(
+            train_config, model=dataclasses.replace(train_config.model, igar=igar)
+        )
     return _policy_config.create_trained_policy(train_config, checkpoint)
 
 
@@ -114,6 +132,20 @@ def main():
         help="optional real observation: state [20] + images_{stereo_left_eye,stereo_right_eye,right_hand}",
     )
     parser.add_argument("--out", default=None, help="optional npz path to save the action arrays")
+
+    # IGAR switches: apply to A and/or B independently so they can be compared
+    # against their own non-IGAR counterpart with the same noise.
+    parser.add_argument("--igar-a", action="store_true", help="enable IGAR on model A")
+    parser.add_argument("--igar-b", action="store_true", help="enable IGAR on model B")
+    parser.add_argument("--igar-layers", type=int, default=16)
+    parser.add_argument("--igar-rho", type=float, default=0.4)
+    parser.add_argument("--igar-alpha", type=float, default=0.01)
+    parser.add_argument("--igar-p", type=float, default=0.6)
+    parser.add_argument("--igar-tau", type=float, default=2.0)
+    parser.add_argument("--igar-tau-mode", default="relative", choices=("relative", "absolute"))
+    parser.add_argument("--igar-gamma", type=float, default=3.0)
+    parser.add_argument("--igar-top-k", type=int, default=5)
+    parser.add_argument("--igar-sink-source", default="key_norm", choices=("key_norm", "attention"))
     ARGS = parser.parse_args()
     if (ARGS.config_b is None) != (ARGS.checkpoint_b is None):
         parser.error("--config-b and --checkpoint-b must be provided together")
@@ -122,19 +154,21 @@ def main():
         (ACTION_HORIZON, ACTION_DIM)
     ).astype(np.float32)
 
-    print(f"Loading A: config={ARGS.config_a} checkpoint={ARGS.checkpoint_a}")
-    policy_a = load_policy(ARGS.config_a, ARGS.checkpoint_a)
+    label_a = "A " + ARGS.config_a + (" +IGAR" if ARGS.igar_a else "")
+    print(f"Loading {label_a}: checkpoint={ARGS.checkpoint_a}")
+    policy_a = load_policy(ARGS.config_a, ARGS.checkpoint_a, ARGS.igar_a)
     actions_a = run_prompts(policy_a, ARGS.prompts, noise)
-    pairwise_report("A " + ARGS.config_a, actions_a)
+    pairwise_report(label_a, actions_a)
 
     actions_b = None
     if ARGS.config_b is not None:
-        print(f"\nLoading B: config={ARGS.config_b} checkpoint={ARGS.checkpoint_b}")
+        label_b = "B " + ARGS.config_b + (" +IGAR" if ARGS.igar_b else "")
+        print(f"\nLoading {label_b}: checkpoint={ARGS.checkpoint_b}")
         del policy_a
         gc.collect()
-        policy_b = load_policy(ARGS.config_b, ARGS.checkpoint_b)
+        policy_b = load_policy(ARGS.config_b, ARGS.checkpoint_b, ARGS.igar_b)
         actions_b = run_prompts(policy_b, ARGS.prompts, noise)
-        pairwise_report("B " + ARGS.config_b, actions_b)
+        pairwise_report(label_b, actions_b)
         compare_models(actions_a, actions_b)
 
     if ARGS.out:

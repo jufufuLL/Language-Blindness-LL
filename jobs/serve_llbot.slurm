@@ -15,10 +15,13 @@
 
 set -euo pipefail
 
-REPO_DIR=/public/home/samdingbc005/projects/LL_project/LL_openpi_1014
-CKPT_DIR=checkpoints/pi05_llbot_lora/llbot_lora_bag1117/19999
-CONFIG_NAME=pi05_llbot_lora
-PORT=5927
+# 默认服务本次多任务 LoRA（bag1029_47 + bag1124）。换模型时可用环境变量覆盖，例如：
+#   CKPT_DIR=checkpoints/pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/7500 \
+#   sbatch jobs/serve_llbot.slurm
+REPO_DIR=${REPO_DIR:-/public/home/samdingbc005/projects/LL_project/Language-Blindness-LL}
+CKPT_DIR=${CKPT_DIR:-checkpoints/pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999}
+CONFIG_NAME=${CONFIG_NAME:-pi05_llbot_multitask_lora}
+PORT=${PORT:-5927}
 
 cd "$REPO_DIR"
 mkdir -p logs

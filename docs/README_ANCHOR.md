@@ -176,7 +176,7 @@ sbatch jobs/train_llbot_anchor_1gpu.slurm
 在同一个 stage-1 checkpoint 上直接打开 IGAR：
 
 ```bash
-.venv/bin/python scripts/serve_policy.py --port 8000 \
+.venv/bin/python scripts/serve_policy.py --port 5927 \
     --igar.enabled \
     --igar.layers=16 \
     --igar.rho=0.4 \
@@ -186,8 +186,8 @@ sbatch jobs/train_llbot_anchor_1gpu.slurm
     --igar.gamma=3.0 \
     --igar.top-k=5 \
     policy:checkpoint \
-    --policy.config=pi05_llbot \
-    --policy.dir=checkpoints/pi05_llbot/llbot_ft_bag1029/10000
+    --policy.config=pi05_llbot_lora \
+    --policy.dir=../LL_openpi_1014/checkpoints/pi05_llbot_lora/llbot_lora_bag1124/10000
 ```
 
 IGAR 不增加任何参数，所以 A/B 用同一个 checkpoint 即可。
