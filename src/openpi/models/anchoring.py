@@ -59,6 +59,30 @@ class AnchorConfig:
 
 
 @dataclasses.dataclass(frozen=True)
+class LangCondConfig:
+    """Configuration of the direct instruction-conditioning channel (DIM).
+
+    The prefix VLM already computes a scene-aware instruction representation.
+    DIM pools the task tokens of that representation and injects it into the
+    action expert's adaRMS conditioning, so language does not have to survive
+    the cross-attention bottleneck.  The channel is gated by a scalar initialised
+    to zero, which makes the model an exact copy of the pre-trained policy at
+    initialisation.
+
+    Attributes:
+        enabled: Whether the DIM module is instantiated.
+        hidden_dim: Bottleneck width of the projection MLP.
+        gate_init: Initial value of the scalar gate (0 keeps the channel off).
+        detach_z: If true, gradients do not flow back into the prefix VLM.
+    """
+
+    enabled: bool = False
+    hidden_dim: int = 256
+    gate_init: float = 0.0
+    detach_z: bool = False
+
+
+@dataclasses.dataclass(frozen=True)
 class IgarConfig:
     """Configuration of the IGAR-style inference-time attention recalibration.
 
@@ -180,6 +204,66 @@ def count_anchor_params(config: AnchorConfig, width: int) -> int:
     if config.use_bias:
         n += width
     return n
+
+
+# ---------------------------------------------------------------------------
+# Direct instruction modulation (DIM)
+# ---------------------------------------------------------------------------
+
+
+def pool_task_tokens(hidden: jax.Array, mask: jax.Array | None) -> jax.Array:
+    """Masked mean-pool of task tokens.
+
+    Args:
+        hidden: ``[B, S, D]`` prefix hidden states of the text segment.
+        mask: ``[B, S]`` boolean mask (task tokens only), or ``None`` to pool
+            the whole segment.
+
+    Returns:
+        ``[B, D]`` pooled instruction representation.
+    """
+    dtype = hidden.dtype
+    hidden = hidden.astype(jnp.float32)
+    if mask is None:
+        return jnp.mean(hidden, axis=1).astype(dtype)
+
+    weights = mask.astype(jnp.float32)[..., None]
+    denom = jnp.maximum(jnp.sum(weights, axis=1), 1.0)
+    return (jnp.sum(hidden * weights, axis=1) / denom).astype(dtype)
+
+
+class LanguageConditioner(nnx.Module):
+    """Low-capacity MLP that maps a pooled instruction vector to adaRMS bias.
+
+    The output is multiplied by a scalar gate that starts at zero, so the
+    module is an exact no-op at initialisation.  Unlike a gated residual whose
+    output projection is zero-initialised, the gate itself receives a non-zero
+    gradient on the first step, which lets the projection start learning
+    immediately afterwards.
+    """
+
+    def __init__(
+        self,
+        text_width: int,
+        action_width: int,
+        *,
+        hidden_dim: int = 256,
+        gate_init: float = 0.0,
+        detach_z: bool = False,
+        rngs: nnx.Rngs,
+    ):
+        self.detach_z = detach_z
+        self.proj_in = nnx.Linear(text_width, hidden_dim, rngs=rngs)
+        self.proj_out = nnx.Linear(hidden_dim, action_width, rngs=rngs)
+        self.gate = nnx.Param(jnp.asarray(gate_init, dtype=jnp.float32))
+
+    def __call__(self, z: jax.Array) -> jax.Array:
+        """Map ``[B, text_width]`` instruction vectors to ``[B, action_width]``."""
+        z_in = jax.lax.stop_gradient(z) if self.detach_z else z
+        h = z_in.astype(jnp.float32)
+        h = nnx.swish(self.proj_in(h))
+        out = self.proj_out(h)
+        return (self.gate.value * out).astype(z.dtype)
 
 
 # ---------------------------------------------------------------------------

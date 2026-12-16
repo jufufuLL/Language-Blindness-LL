@@ -133,6 +133,11 @@ def init_train_state(
     return train_state, state_sharding
 
 
+def _take_batch(tree, n):
+    """Slice every array leaf to the first ``n`` samples."""
+    return jax.tree.map(lambda x: x[:n] if hasattr(x, "shape") else x, tree)
+
+
 @at.typecheck
 def train_step(
     config: _config.TrainConfig,
@@ -142,16 +147,72 @@ def train_step(
 ) -> tuple[training_utils.TrainState, dict[str, at.Array]]:
     model = nnx.merge(state.model_def, state.params)
     model.train()
+    cf = config.counterfactual
+
+    train_rng = jax.random.fold_in(rng, state.step)
+    observation, actions = batch
+
+    # Prompt dropout: replace the instruction with the null prompt on a random
+    # subset so the same checkpoint can be used with classifier-free guidance.
+    if cf.enabled and cf.prompt_dropout > 0.0 and observation.tokenized_prompt_null is not None:
+        drop_rng = jax.random.fold_in(train_rng, 0xD1A)
+        batch_size = observation.state.shape[0]
+        drop = jax.random.bernoulli(drop_rng, cf.prompt_dropout, (batch_size,))
+        observation = observation.replace(
+            tokenized_prompt=jnp.where(
+                drop[:, None], observation.tokenized_prompt_null, observation.tokenized_prompt
+            ),
+            tokenized_prompt_mask=jnp.where(
+                drop[:, None], observation.tokenized_prompt_null_mask, observation.tokenized_prompt_mask
+            ),
+        )
+        if observation.task_token_len is not None and observation.task_token_len_null is not None:
+            observation = observation.replace(
+                task_token_len=jnp.where(drop, observation.task_token_len_null, observation.task_token_len)
+            )
 
     @at.typecheck
     def loss_fn(
         model: _model.BaseModel, rng: at.KeyArrayLike, observation: _model.Observation, actions: _model.Actions
     ):
         chunked_loss = model.compute_loss(rng, observation, actions, train=True)
-        return jnp.mean(chunked_loss)
+        loss_c = jnp.mean(chunked_loss)
+        if not cf.enabled:
+            return loss_c
 
-    train_rng = jax.random.fold_in(rng, state.step)
-    observation, actions = batch
+        total = loss_c
+        aux_obs, aux_actions = observation, actions
+        loss_ref = loss_c
+        if cf.aux_batch_size and cf.aux_batch_size < observation.state.shape[0]:
+            aux_obs = _take_batch(observation, cf.aux_batch_size)
+            aux_actions = actions[: cf.aux_batch_size]
+            # Compare the three prompts on exactly the same sub-batch so the
+            # hinge is not biased by a batch-mean mismatch.
+            loss_ref = jnp.mean(model.compute_loss(rng, aux_obs, aux_actions, train=True))
+
+        # Counterfactual ranking: the correct instruction must fit the
+        # demonstrated action better than another task's instruction.
+        if cf.lambda_wrong > 0.0 and observation.tokenized_prompt_neg is not None:
+            wrong_obs = aux_obs.replace(
+                tokenized_prompt=aux_obs.tokenized_prompt_neg,
+                tokenized_prompt_mask=aux_obs.tokenized_prompt_neg_mask,
+                task_token_len=aux_obs.task_token_len_neg,
+            )
+            loss_w = jnp.mean(model.compute_loss(rng, wrong_obs, aux_actions, train=True))
+            total = total + cf.lambda_wrong * jax.nn.relu(cf.margin_wrong - (loss_w - loss_ref))
+
+        # Unconditional ranking: removing the task must hurt the fit.  This is
+        # the training-time counterpart of the CFG inference knob.
+        if cf.lambda_null > 0.0 and observation.tokenized_prompt_null is not None:
+            null_obs = aux_obs.replace(
+                tokenized_prompt=aux_obs.tokenized_prompt_null,
+                tokenized_prompt_mask=aux_obs.tokenized_prompt_null_mask,
+                task_token_len=aux_obs.task_token_len_null,
+            )
+            loss_0 = jnp.mean(model.compute_loss(rng, null_obs, aux_actions, train=True))
+            total = total + cf.lambda_null * jax.nn.relu(cf.margin_null - (loss_0 - loss_ref))
+
+        return total
 
     # Filter out frozen params.
     diff_state = nnx.DiffState(0, config.trainable_filter)
@@ -188,6 +249,8 @@ def train_step(
         "grad_norm": optax.global_norm(grads),
         "param_norm": optax.global_norm(kernel_params),
     }
+    if getattr(model, "lang_cond", None) is not None:
+        info["lang_gate"] = model.lang_cond.gate.value
     return new_state, info
 
 

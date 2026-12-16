@@ -36,6 +36,9 @@ class Pi0Config(_model.BaseModelConfig):
     # Trainable instruction anchor (representation-side intervention).  Disabled by
     # default so existing checkpoints and configs are unaffected.
     anchor: anchoring.AnchorConfig = dataclasses.field(default_factory=anchoring.AnchorConfig)
+    # Direct instruction modulation (architecture-side intervention).  Disabled by
+    # default; only supported for pi0.5, whose action expert uses adaRMS.
+    lang_cond: anchoring.LangCondConfig = dataclasses.field(default_factory=anchoring.LangCondConfig)
     # IGAR-style train-free attention recalibration.  Disabled by default; it is
     # switched on at inference time (e.g. through scripts/serve_policy.py).
     igar: anchoring.IgarConfig = dataclasses.field(default_factory=anchoring.IgarConfig)
@@ -47,6 +50,8 @@ class Pi0Config(_model.BaseModelConfig):
             object.__setattr__(self, "max_token_len", 200 if self.pi05 else 48)
         if self.discrete_state_input is None:
             object.__setattr__(self, "discrete_state_input", self.pi05)
+        if self.lang_cond.enabled and not self.pi05:
+            raise ValueError("lang_cond (DIM) is only supported for pi0.5 models.")
         if self.pytorch_compile_mode is not None:
             assert self.pytorch_compile_mode in [
                 "default",

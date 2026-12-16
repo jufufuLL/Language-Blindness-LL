@@ -7,8 +7,12 @@
 | **Semantic Anchor**（`InstructionAnchor`） | 可训练、极轻量（约 3.4 万参数） | 在文本 token 的表征上做低秩残差锚定，让语言信号在动作专家里更"可被调用" | C 组（你的方法） |
 | **IGAR** | 免训练、推理时注意力重校准 | 把注意力从视觉 sink 重新分配到指令 token | B 组（基线） |
 
-创新点、理论推导与论文写法见 [docs/ANCHOR_THEORY.md](docs/ANCHOR_THEORY.md)。
+创新点、理论推导与论文写法见 [ANCHOR_THEORY.md](ANCHOR_THEORY.md)。
 全部代码改动的逐文件汇总见 [README_CHANGES.md](README_CHANGES.md)。
+
+> **2026-12 更新**：双任务训练仍然失明后，方法主线已经转为 **DIM（直接指令调制）+ CIR（反事实指令排序）+ 反事实数据**。
+> Anchor/IGAR 保留为对照组和机制证据；Phase 1 的新流程见本文第 10 节，理论修正见
+> [ANCHOR_THEORY.md 第 10–15 节](ANCHOR_THEORY.md)。
 
 ---
 
@@ -375,6 +379,22 @@ V4          55.0%     42.5%
 
 > 实现只覆盖 JAX π0.5 路径（你当前真机验证的那条）。`models_pytorch/` 不包含 anchor/IGAR。
 
+### Phase 1（DIM/CIR）追加文件
+
+| 文件 | 改动 |
+|---|---|
+| [src/openpi/models/anchoring.py](src/openpi/models/anchoring.py) | 新增 `LangCondConfig`、`LanguageConditioner`、`pool_task_tokens` |
+| [src/openpi/models/pi0.py](src/openpi/models/pi0.py) | prefix 两段式 forward；任务池化；`adarms_cond` 注入 |
+| [src/openpi/models/pi0_config.py](src/openpi/models/pi0_config.py) | 新增 `lang_cond` 字段与 pi0.5-only 校验 |
+| [src/openpi/models/model.py](src/openpi/models/model.py) | `Observation` 新增任务长度与负向/空 prompt 字段 |
+| [src/openpi/models/tokenizer.py](src/openpi/models/tokenizer.py) | 新增 `task_token_len()` |
+| [src/openpi/transforms.py](src/openpi/transforms.py) | `TokenizePrompt` 扩展；`NegativePrompt`、`NullPrompt` |
+| [src/openpi/training/config.py](src/openpi/training/config.py) | 新增 `CounterfactualConfig` 与 `pi05_llbot_cf` |
+| [scripts/train.py](scripts/train.py) | prompt dropout；CIR-wrong/CIR-null；`lang_gate` 日志 |
+| [scripts/diagnose_prompt_sensitivity.py](scripts/diagnose_prompt_sensitivity.py) | 多噪声种子 Δaction + leave-one-out 动作分类器 |
+| [jobs/train_llbot_cf_1gpu.slurm](jobs/train_llbot_cf_1gpu.slurm) | DIM-only 训练作业 |
+| [jobs/run_cf_after_cfg.sh](jobs/run_cf_after_cfg.sh) | 在已有交互式分配里排队接着跑 |
+
 ### 实现说明（写论文时要如实交代）
 
 1. **Anchor 作用于整个文本流**。π0.5 把 `Task: ..., State: ...;` 打包成一条 token 序列，模型层拿不到"指令 / 状态"的分界，因此 anchor 同时作用于任务词和离散化状态 token。它是任务无关的低秩残差，训练目标仍是动作重建 loss。
@@ -459,3 +479,150 @@ C0 +Anchor
 ```
 
 如果 C0 的 LGS 显著高于 B0，说明"表征锚定比推理时注意力重扳道岔更根本"；如果 C0 ≈ B0，则论文贡献转向"双臂真机上 IGAR 的可迁移性 + 语言失明的机制分析"，仍然是完整工作。
+
+---
+
+## 10. Phase 1：DIM + CIR 快实验（不需要新数据）
+
+> 这一节是双任务仍然失明之后的**新主线**。Anchor/IGAR 保留为对照组，不再作为唯一方法。
+
+### 10.1 为什么先做这个
+
+双任务 LoRA 训练后，loss 已经降到约 0.008，但不同指令的动作差异仍然只有 0.1% 量级。根因不是「任务数不够」，而是：
+
+- 每个数据集只有一种场景 + 一条固定指令，$I(\ell;a\mid o)\approx0$；视觉足以解释动作，语言是冗余变量；
+- π0.5 里语言只能通过 prefix cross-attention 进入 action expert，没有直接条件通路；
+- flow-matching loss 只奖励拟合动作，不奖励使用语言。
+
+因此 Phase 1 的目标不是「在混合场景里选对目标」（那需要新数据），而是先回答一个更基础的问题：
+
+> **冻结主干、只加一条直接语言通道 DIM，再用 CIR 强迫「换指令必须换动作」，模型的动作是否重新对指令敏感？**
+
+### 10.2 训练配置 `pi05_llbot_cf`
+
+| 项 | 值 |
+|---|---|
+| 初始化 | `checkpoints/pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999/params` |
+| 模型 | π0.5 + LoRA 结构 + `LangCondConfig(enabled=True, hidden_dim=256)` |
+| 可训练参数 | **只有 `lang_cond/*`（约 0.8M）**；主干、LoRA、image encoder 全部冻结 |
+| 数据 | `bag1029_47 + bag1124`，两条任务互为反事实负样本 |
+| 损失 | $L_c + 0.5[m_w-(L_w-L_c)]_+ + 0.25[m_0-(L_0-L_c)]_+$，$m_w=0.002,m_0=0.001$ |
+| prompt dropout | 0.1（训练 CFG 的无条件分支） |
+| 优化 | CosineDecay，peak_lr=1e-3，decay_lr=1e-4，100 warmup，3000 步 |
+| batch | 32，单卡，`ema_decay=None` |
+| 存盘 | 每 500 步，保留 1000 的倍数 |
+
+DIM 的形式：
+
+$$
+z=\mathrm{Pool}_{\text{task}}(H_{\text{txt}}),\qquad
+c_t=c_t^{\text{time}}+g\cdot W z,
+$$
+
+$g$ 初始为 0，所以起点等价于双任务 checkpoint；CIR 的梯度把 $g$ 打开。
+
+### 10.3 运行
+
+标准方式：
+
+```bash
+sbatch jobs/train_llbot_cf_1gpu.slurm
+```
+
+如果你的 GPU 被一个长期交互式作业占着（例如 `srun --pty bash` 的 4–5 天分配），可以在该分配里排队：
+
+```bash
+tmux new-session -d -s cf_phase1 \
+  "bash /public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/jobs/run_cf_after_cfg.sh"
+```
+
+它会起一个 1 CPU / 1G 的等待 step，等当前训练释放 GPU 后用 10 CPU / 100G 接着跑。
+查看：
+
+```bash
+tmux attach -t cf_phase1
+ls -t logs/cf_phase1_chain_*.log | head -1 | xargs tail -f
+squeue -s -j <JOBID>
+```
+
+### 10.4 离线 Go/No-Go
+
+训练完成后，用多噪声种子的动作诊断对比双任务基线和 DIM checkpoint：
+
+```bash
+.venv/bin/python scripts/diagnose_prompt_sensitivity.py \
+  --config-a pi05_llbot_multitask_lora \
+  --checkpoint-a checkpoints/pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999 \
+  --config-b pi05_llbot_cf \
+  --checkpoint-b checkpoints/pi05_llbot_cf/llbot_cf_bag_multi/2999 \
+  --prompts "把杯子放到盘子上" "把白色盒子上的黑色笔插入到左边的黑色笔筒里" "把黑笔放进笔筒" \
+  --noise-seeds 10 \
+  --obs-npz obs/real_obs.npz
+```
+
+判据：
+
+- **动作分类器准确率**从 ~50% 提升到 **>90%**；
+- 两条指令的 `Δaction` 明显上升，改写指令也能区分；
+- 训练日志里 `lang_gate` 明显离开 0；
+- 如果离线指标不动：先确认 batch 里两种任务都出现、`lang_gate` 是否在动、CIR hinge 是否激活；仍然不动再做 Phase 1b（解冻 LoRA，DIM 高 LR / LoRA 低 LR 的参数分组训练）。
+
+> **2026-12-16 首轮离线结果（2999 checkpoint）**
+>
+> - 单帧 prompt swap：双任务基线 Δ≈0.05–0.23%，DIM checkpoint Δ≈0.09–0.47%；动作分类器没有超过 chance；
+> - 真实 batch（8 帧）配对诊断：wrong-prompt loss gap **0.00115 → 0.00878（约 7.6×）**，wrong-prompt action difference **0.0073 → 0.0234（约 3.2×）**；
+> - null gap 0.00257 → 0.00212，基本不变；
+> - 结论：**CIR 在 loss 层面确实生效，但 DIM-only 的动作权限还偏小**。真机上预期只有小幅变化；稳定切换目标需要 Phase 1b（LoRA + DIM 参数分组）或 Phase 2 混合场景数据。
+
+### 10.5 真机评测协议修正
+
+Phase 1 之后，不要再用「只有杯盘 + 笔指令」作为唯一证据。它测的是 **abstain**，不是 instruction following。
+
+正确的语言跟随测试：
+
+1. 桌上同时放笔、笔筒、杯、盘；
+2. 同一初始状态，分别给两条**可执行**指令；
+3. 记录目标物体选择混淆矩阵、前几步动作是否分叉、最终成功率；
+4. 每个条件 15–20 次，按 scene 配对。
+
+另外单独测：
+
+- **不可满足场景**：只有杯盘时给笔指令、只有笔筒时给杯指令，记录 abstain rate；
+- **改写泛化**：训练用模板 A，评测用留出模板 B；
+- **颜色绑定**（如果采了颜色数据）：红/蓝杯指令是否选对颜色。
+
+### 10.6 Phase 2 数据闭环
+
+Phase 1 只能证明「语言可以被重新接入」，不能保证混合场景选对目标。Phase 2 建议采：
+
+| 数据 | 场景 | 指令 | 规模建议 |
+|---|---|---|---|
+| 配对正样本 | 笔+筒+杯+盘同桌 | A/B 各一条，同一初始摆位 | 30–40 对/任务 |
+| 拒绝样本 | 只有杯盘 / 只有笔筒 | 给相反指令，演示悬停/回位/不抓 | 10–15 条/条件 |
+| 改写样本 | 同上 | 每条 3–5 个中文模板 | 与正样本同步 |
+| 颜色样本（可选） | 红/蓝杯、黑/白笔 | 指令带颜色 | 第二阶段再加 |
+
+采集要点见 [ANCHOR_THEORY.md 第 14 节](ANCHOR_THEORY.md)。
+
+### 10.7 与 Anchor / IGAR 的关系
+
+| 组 | 干预 | 回答的问题 |
+|---|---|---|
+| A | 无 | 语言失明基线 |
+| B | IGAR | 只改注意力够不够 |
+| C | Anchor | 只改输入表征够不够 |
+| D | DIM | 加一条直接条件通道够不够 |
+| E | DIM + CIR | 再加反事实排序够不够 |
+| F | DIM + CIR + CFG | 推理期放大是否进一步有效 |
+| G | + 混合场景数据 | 数据因果性是否是必要条件 |
+
+**预期**：在只有双任务数据时，D 的动作敏感性会上升，但混合场景目标选择可能仍不稳定；E 会进一步上升；G 才是稳定选对目标的必要条件。这个「D < E < G」的趋势本身就是论文的核心结果。
+
+> H（拒绝示范）和 I（改写/颜色）属于 Phase 2，不在 Phase 1 的 3000 步 DIM-only 实验里。
+
+### 10.8 当前实现的边界
+
+- Phase 1 是 **DIM-only**：LoRA 和主干冻结。这样做是为了隔离「直接通道」假设，避免高 LR 破坏已训好的策略；不是最终形态。
+- prompt dropout 已经训练了 CFG 的无条件分支，但 `sample_actions` 里的 **CFG 推理开关尚未实现**；下一步加 `--cfg-scale`，用 $v=v_0+w(v_c-v_0)$。
+- CIR-wrong 需要「另一条任务的指令」；两任务数据天然满足。更多任务时需要负采样策略。
+- 真机走 PyTorch `model.safetensors` 时，DIM 需要同步移植到 `models_pytorch/`；当前只支持 JAX server。

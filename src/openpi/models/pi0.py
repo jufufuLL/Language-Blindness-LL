@@ -85,6 +85,7 @@ class Pi0(_model.BaseModel):
         # a static quantity that IGAR uses to partition visual vs. language tokens.
         _img_probe, _ = img(next(iter(fake_obs.images.values())), train=False)
         num_image_tokens = _img_probe.shape[1] * len(fake_obs.images)
+        self.num_image_tokens = num_image_tokens
         # TODO: rewrite gemma in NNX. For now, use bridge.
         llm = nnx_bridge.ToNNX(
             _gemma.Module(
@@ -109,6 +110,20 @@ class Pi0(_model.BaseModel):
                 rngs=rngs,
             )
             if config.anchor.enabled
+            else None
+        )
+        # Direct instruction modulation.  The projection maps the prefix VLM's
+        # pooled task representation into the action expert's adaRMS conditioning.
+        self.lang_cond = (
+            anchoring.LanguageConditioner(
+                paligemma_config.width,
+                action_expert_config.width,
+                hidden_dim=config.lang_cond.hidden_dim,
+                gate_init=config.lang_cond.gate_init,
+                detach_z=config.lang_cond.detach_z,
+                rngs=rngs,
+            )
+            if config.lang_cond.enabled
             else None
         )
         if config.pi05:
@@ -208,6 +223,37 @@ class Pi0(_model.BaseModel):
         ar_mask = jnp.array(ar_mask)
         return tokens, input_mask, ar_mask, adarms_cond
 
+    def _task_token_mask(self, observation: _model.Observation) -> jax.Array | None:
+        """Boolean mask over the tokenized prompt that keeps only task tokens.
+
+        pi0.5 packs ``Task: ...`` and ``State: ...`` into one sequence.  The
+        instruction channel must not be dominated by the discretised state, so
+        the data pipeline records the task-token length and we mask the state
+        tokens out here.  When the length is unavailable we fall back to the
+        full prompt mask.
+        """
+        mask = observation.tokenized_prompt_mask
+        if mask is None:
+            return None
+        if observation.task_token_len is not None:
+            task_len = jnp.asarray(observation.task_token_len)
+            positions = jnp.arange(mask.shape[1])[None, :]
+            mask = mask & (positions < task_len[:, None])
+        return mask
+
+    def _language_condition(
+        self, observation: _model.Observation, prefix_out: jax.Array
+    ) -> jax.Array | None:
+        """Pool the task representation and project it to the action width."""
+        if self.lang_cond is None:
+            return None
+        text_hidden = prefix_out[:, self.num_image_tokens :, :]
+        mask = self._task_token_mask(observation)
+        if mask is not None:
+            text_hidden = text_hidden[:, : mask.shape[1], :]
+        z = anchoring.pool_task_tokens(text_hidden, mask)
+        return self.lang_cond(z)
+
     @override
     def compute_loss(
         self, rng: at.KeyArrayLike, observation: _model.Observation, actions: _model.Actions, *, train: bool = False
@@ -222,16 +268,50 @@ class Pi0(_model.BaseModel):
         x_t = time_expanded * noise + (1 - time_expanded) * actions
         u_t = noise - actions
 
-        # one big forward pass of prefix + suffix at once
         prefix_tokens, prefix_mask, prefix_ar_mask = self.embed_prefix(observation)
         suffix_tokens, suffix_mask, suffix_ar_mask, adarms_cond = self.embed_suffix(observation, x_t, time)
-        input_mask = jnp.concatenate([prefix_mask, suffix_mask], axis=1)
-        ar_mask = jnp.concatenate([prefix_ar_mask, suffix_ar_mask], axis=0)
-        attn_mask = make_attn_mask(input_mask, ar_mask)
-        positions = jnp.cumsum(input_mask, axis=1) - 1
-        (prefix_out, suffix_out), _ = self.PaliGemma.llm(
-            [prefix_tokens, suffix_tokens], mask=attn_mask, positions=positions, adarms_cond=[None, adarms_cond]
-        )
+
+        if self.lang_cond is None:
+            # Original single-pass path.  Kept unchanged so that DIM is a strict
+            # no-op for every existing checkpoint/config.
+            input_mask = jnp.concatenate([prefix_mask, suffix_mask], axis=1)
+            ar_mask = jnp.concatenate([prefix_ar_mask, suffix_ar_mask], axis=0)
+            attn_mask = make_attn_mask(input_mask, ar_mask)
+            positions = jnp.cumsum(input_mask, axis=1) - 1
+            (prefix_out, suffix_out), _ = self.PaliGemma.llm(
+                [prefix_tokens, suffix_tokens], mask=attn_mask, positions=positions, adarms_cond=[None, adarms_cond]
+            )
+        else:
+            # Split forward: prefill the prefix first so that the action expert
+            # can be conditioned on the *contextualised* task representation.
+            # This mirrors the inference path (prefix prefill + suffix loop).
+            prefix_attn_mask = make_attn_mask(prefix_mask, prefix_ar_mask)
+            prefix_positions = jnp.cumsum(prefix_mask, axis=1) - 1
+            prefix_outputs, kv_cache = self.PaliGemma.llm(
+                [prefix_tokens, None],
+                mask=prefix_attn_mask,
+                positions=prefix_positions,
+            )
+            prefix_out = prefix_outputs[0]
+            assert prefix_out is not None
+            lang_cond = self._language_condition(observation, prefix_out)
+            assert lang_cond is not None
+            assert adarms_cond is not None
+
+            suffix_attn_mask = make_attn_mask(suffix_mask, suffix_ar_mask)
+            prefix_attn_mask = einops.repeat(prefix_mask, "b p -> b s p", s=suffix_tokens.shape[1])
+            full_attn_mask = jnp.concatenate([prefix_attn_mask, suffix_attn_mask], axis=-1)
+            positions = jnp.sum(prefix_mask, axis=-1)[:, None] + jnp.cumsum(suffix_mask, axis=-1) - 1
+            suffix_outputs, _ = self.PaliGemma.llm(
+                [None, suffix_tokens],
+                mask=full_attn_mask,
+                positions=positions,
+                kv_cache=kv_cache,
+                adarms_cond=[None, adarms_cond + lang_cond],
+            )
+            suffix_out = suffix_outputs[1]
+            assert suffix_out is not None
+
         v_t = self.action_out_proj(suffix_out[:, -self.action_horizon :])
 
         return jnp.mean(jnp.square(v_t - u_t), axis=-1)
@@ -257,13 +337,20 @@ class Pi0(_model.BaseModel):
         prefix_tokens, prefix_mask, prefix_ar_mask = self.embed_prefix(observation)
         prefix_attn_mask = make_attn_mask(prefix_mask, prefix_ar_mask)
         positions = jnp.cumsum(prefix_mask, axis=1) - 1
-        _, kv_cache = self.PaliGemma.llm([prefix_tokens, None], mask=prefix_attn_mask, positions=positions)
+        prefix_outputs, kv_cache = self.PaliGemma.llm(
+            [prefix_tokens, None], mask=prefix_attn_mask, positions=positions
+        )
+        prefix_out = prefix_outputs[0]
+        lang_cond = self._language_condition(observation, prefix_out) if self.lang_cond is not None else None
 
         def step(carry):
             x_t, time = carry
             suffix_tokens, suffix_mask, suffix_ar_mask, adarms_cond = self.embed_suffix(
                 observation, x_t, jnp.broadcast_to(time, batch_size)
             )
+            if lang_cond is not None:
+                assert adarms_cond is not None
+                adarms_cond = adarms_cond + lang_cond
             # `suffix_attn_mask` is shape (b, suffix_len, suffix_len) indicating how the suffix tokens can attend to each
             # other
             suffix_attn_mask = make_attn_mask(suffix_mask, suffix_ar_mask)

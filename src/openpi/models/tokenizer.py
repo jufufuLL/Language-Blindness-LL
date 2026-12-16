@@ -47,6 +47,17 @@ class PaligemmaTokenizer:
 
         return np.asarray(tokens), np.asarray(mask)
 
+    def task_token_len(self, prompt: str, state: np.ndarray | None = None) -> int:
+        """Number of tokens that belong to the task instruction.
+
+        pi0.5 packs ``Task: ..., State: ...`` into one sequence.  Knowing where
+        the task ends lets the model pool only the instruction tokens for the
+        direct instruction modulation channel.
+        """
+        cleaned_text = prompt.strip().replace("_", " ").replace("\n", " ")
+        task_text = f"Task: {cleaned_text}," if state is not None else cleaned_text
+        return len(self._tokenizer.encode(task_text, add_bos=True))
+
 
 class FASTTokenizer:
     def __init__(self, max_len: int = 256, fast_tokenizer_path: str = "physical-intelligence/fast"):

@@ -2,20 +2,26 @@
 
 本文档汇总为「语言失明诊断 + Semantic Anchor + IGAR 基线 + LGS 评测」所做的全部代码改动。
 使用方法、数据采集协议和论文实验矩阵见 [README_ANCHOR.md](README_ANCHOR.md)；
-理论推导与论文写作骨架见 [docs/ANCHOR_THEORY.md](docs/ANCHOR_THEORY.md)。
+理论推导与论文写作骨架见 [ANCHOR_THEORY.md](ANCHOR_THEORY.md)。
 
 > 范围：只覆盖 JAX π0.5 路径（你当前真机验证的那条）。`models_pytorch/` 未改动，
-> 也不包含 Anchor / IGAR。
+> 也不包含 Anchor / IGAR / DIM。
+>
+> **2026-12 更新**：双任务实验仍然失明后，新增 Phase 1（DIM + CIR + prompt dropout），
+> 见本文第 9 节；理论修正见 [ANCHOR_THEORY.md 第 10–15 节](ANCHOR_THEORY.md)。
 
 ---
 
 ## 1. 一句话总结
 
-在你已验证的 `pi05_llbot` 微调流程之上，新增了两个可开关模块：
+在你已验证的 `pi05_llbot` 微调流程之上，新增了三组可开关模块：
 
 - **Semantic Anchor**：冻结 2B 主干，只训练约 3.4 万参数的文本表征低秩残差；
 - **IGAR**：零参数、推理时的注意力重校准基线；
-- 配套一个 **ICBench 式矛盾指令生成 + SR/LGS 统计**脚本，以及 stage-2 训练配置和 Slurm 作业。
+- **DIM + CIR（Phase 1，新主线）**：冻结主干和 LoRA，只训练约 0.8M 参数的直接指令调制通道，并用反事实指令排序损失强迫「换指令必须换动作」；
+- 配套一个 **ICBench 式矛盾指令生成 + SR/LGS 统计**脚本，以及 stage-2 / Phase 1 训练配置和 Slurm 作业。
+
+> 双任务实验仍然失明后，方法主线已经转为 DIM + CIR + 反事实数据；Anchor/IGAR 保留为对照组和机制证据。Phase 1 的逐文件改动见第 9 节。
 
 ---
 
@@ -346,3 +352,128 @@ python scripts/eval_linguistic_grounding.py score --input rollouts.csv --out rep
 ```
 
 完整步骤、数据采集协议、消融表和论文实验矩阵见 [README_ANCHOR.md](README_ANCHOR.md)。
+
+---
+
+## 9. Phase 1：DIM + CIR + prompt dropout（新增）
+
+> 这一节是双任务仍然失明之后的第二版方法。它不再假设「语言已经在表征里，只是没被调用」，而是直接补三条缺失：数据因果性、架构直接通道、目标函数。
+
+### 9.1 一句话总结
+
+在双任务 LoRA checkpoint 之上，**冻结主干和 LoRA**，只训练约 0.8M 参数的 **DIM（Direct Instruction Modulation）**；同时用 **CIR（Counterfactual Instruction Ranking）** 让「正确指令的动作 loss 必须比错误/空指令低一个 margin」，并用 prompt dropout 训练 CFG 的无条件分支。目标是在**不采新数据**的情况下，先验证语言通路能否被重新接入。
+
+### 9.2 改动地图
+
+| 文件 | 类型 | 改了什么 | 目的 |
+|---|---|---|---|
+| [src/openpi/models/anchoring.py](../src/openpi/models/anchoring.py) | 修改 | 新增 `LangCondConfig`、`LanguageConditioner`、`pool_task_tokens` | DIM 主体 |
+| [src/openpi/models/pi0.py](../src/openpi/models/pi0.py) | 修改 | prefix 两段式 forward；池化任务 token；注入 `adarms_cond`；`sample_actions` 同步 | DIM 接入 π0.5 |
+| [src/openpi/models/pi0_config.py](../src/openpi/models/pi0_config.py) | 修改 | 新增 `lang_cond` 字段与 pi0.5-only 校验 | 配置与结构 |
+| [src/openpi/models/model.py](../src/openpi/models/model.py) | 修改 | `Observation` 新增 `task_token_len`、`task_token_len_neg`、`task_token_len_null`、`tokenized_prompt_neg/null` 及 mask | 反事实/空 prompt 数据通道 |
+| [src/openpi/models/tokenizer.py](../src/openpi/models/tokenizer.py) | 修改 | 新增 `task_token_len()` | 任务词与 state 的分界 |
+| [src/openpi/transforms.py](../src/openpi/transforms.py) | 修改 | `TokenizePrompt` 生成任务长度与负向/空 prompt；新增 `NegativePrompt`、`NullPrompt` | 数据变换 |
+| [src/openpi/training/config.py](../src/openpi/training/config.py) | 修改 | 新增 `CounterfactualConfig`、`ModelTransformFactory` 的负向/空 prompt 支持、`pi05_llbot_cf` 配置 | 训练入口 |
+| [scripts/train.py](../scripts/train.py) | 修改 | prompt dropout；CIR-wrong/CIR-null hinge；`lang_gate` 日志 | 训练目标 |
+| [scripts/diagnose_prompt_sensitivity.py](../scripts/diagnose_prompt_sensitivity.py) | 修改 | 新增 `--noise-seeds`、平均 Δaction、leave-one-out 动作分类器 | Phase 1 离线判据 |
+| [jobs/train_llbot_cf_1gpu.slurm](../jobs/train_llbot_cf_1gpu.slurm) | 新增 | DIM-only 训练作业 | 集群提交 |
+| [jobs/run_cf_after_cfg.sh](../jobs/run_cf_after_cfg.sh) | 新增 | 在已有交互式分配（如 6957）里等 GPU 释放后接着跑 | 不浪费 4–5 天交互式额度 |
+
+> 仍然只覆盖 JAX π0.5 路径。`models_pytorch/` 不包含 DIM/CIR；如果真机走 PyTorch `model.safetensors`，需要同步移植。
+
+### 9.3 DIM 的实现细节
+
+前向被改成与推理一致的两段式：
+
+1. 先跑 prefix，得到 `prefix_out` 和 KV cache；
+2. 用 `task_token_len` 构造任务 mask，对 `prefix_out` 的文本段做 masked mean，得到 `z`；
+3. `c_t = time_emb + gate * MLP(z)`；
+4. 用 KV cache 跑 suffix（动作 token），把 `c_t` 作为 action expert 的 `adarms_cond`。
+
+关键点：
+
+- `gate` 初始为 0，初始化时模型与预训练策略完全一致；
+- `MLP` 是 `2048 → 256 → 1024`，约 0.79M 参数；
+- 任务 mask 排除 pi0.5 的离散化 state，避免语言向量被状态淹没；
+- 训练和推理都走「prefix prefill + suffix KV cache」，没有路径不一致；
+- DIM 关闭时走原来的 joint forward，旧配置/旧 checkpoint 完全不受影响。
+
+### 9.4 CIR 的实现细节
+
+`scripts/train.py` 的 `train_step` 在同一个 batch 上计算：
+
+```text
+L_c   = flow_loss(o, a, prompt)
+L_w   = flow_loss(o, a, prompt_neg)
+L_0   = flow_loss(o, a, prompt_null)
+L     = L_c + λ_w · relu(m_w − (L_w − L_c))
+            + λ_0 · relu(m_0 − (L_0 − L_c))
+```
+
+- 三路使用**同一个 RNG**，噪声、时间、图像增强完全相同；
+- `prompt_neg` 由 `NegativePrompt` 从任务映射里取另一条任务；
+- `prompt_null` 是空任务（`Task: , State: ...`），同时用于 CFG 的无条件分支；
+- 默认 `λ_w=0.5, λ_0=0.25, m_w=0.002, m_0=0.001`；
+- `m_w/m_0` 是相对当前 loss（≈0.008）选的，避免 hinge 永远激活；
+- prompt dropout 默认 0.1，在 `train_step` 里用 JAX RNG 完成，不依赖数据 worker 的随机性。
+
+### 9.5 新增训练配置 `pi05_llbot_cf`
+
+- 模型：`pi05=True`、`action_horizon=10`、LoRA variants（只为加载 checkpoint 结构）、`lang_cond=LangCondConfig(enabled=True, hidden_dim=256)`；
+- 数据：`bag1029_47 + bag1124`，`negative_prompt_mapping` 两条任务互为负样本；
+- 初始化：从 `checkpoints/pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999/params` 加载，`missing_regex=".*(lora|lang_cond).*"`；
+- 冻结：`freeze_filter=nnx.Not(PathRegex(".*lang_cond.*"))`，**只训练 5 个 `lang_cond` 参数**；
+- 优化：CosineDecay，`peak_lr=1e-3`、`decay_lr=1e-4`、100 步 warmup、3000 步；
+- batch 32、单卡、`ema_decay=None`、每 500 步存一次、保留 1000 的倍数。
+
+### 9.6 运行方式
+
+标准方式：
+
+```bash
+sbatch jobs/train_llbot_cf_1gpu.slurm
+```
+
+如果你的 GPU 被一个长期交互式作业占着（例如 `srun --pty bash` 的 4–5 天分配），可以在这个分配里排队：
+
+```bash
+tmux new-session -d -s cf_phase1 \
+  "bash /public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/jobs/run_cf_after_cfg.sh"
+```
+
+`run_cf_after_cfg.sh` 会：
+
+1. 起一个 1 CPU / 1G 的等待 step，轮询分配内 GPU；
+2. 等当前训练释放 GPU 后，用 10 CPU / 100G 起新的 `srun` step；
+3. 执行 `jobs/train_llbot_cf_1gpu.slurm`。
+
+查看/取消：
+
+```bash
+tmux attach -t cf_phase1
+ls -t logs/cf_phase1_chain_*.log | head -1 | xargs tail -f
+tmux kill-session -t cf_phase1
+```
+
+### 9.7 验证记录（本轮新增）
+
+在计算节点上用 dummy gemma + 真实 SigLIP 做的烟测：
+
+- `pi0_test.py` + `transforms_test.py`：**14 passed**；
+- DIM 开启时 `compute_loss` / `sample_actions` 输出有限；
+- CIR 三路 loss 可计算；在非零 adaRMS Dense 下 DIM 获得非零梯度；
+- 真实数据 batch：`task_token_len=18`、`task_token_len_neg=10`、`task_token_len_null=4`；
+- 真实 batch 跑完整 `train_step`：`loss=1.938`、`grad_norm=0.0575`、`lang_gate=-0.00099999`（单步后离开 0）；
+- `pi05_llbot_cf` 的可训练参数只有 `lang_cond/{gate, proj_in/*, proj_out/*}`；
+- `scripts/train.py --help` 能注册 `pi05_llbot_cf`。
+
+**未验证**：A800 上真实 2B checkpoint 的 DIM-only 训练、真机 rollout、CFG 实际延迟。这些需要按 `README_ANCHOR.md` 的 Phase 1 步骤跑。
+
+### 9.8 兼容性与边界
+
+1. `lang_cond.enabled` 默认 False；旧配置、旧 checkpoint、旧推理行为完全不变。
+2. 新 checkpoint 多了 `lang_cond/*` 参数；加载旧 checkpoint 时需要 `missing_regex` 包含 `lang_cond`。
+3. DIM 只支持 π0.5；π0 没有 adaRMS，需要另写 action-time MLP 注入。
+4. CIR-wrong 需要「另一条任务的指令」；两任务数据天然满足，更多任务时需要负采样策略。
+5. Phase 1 是 **DIM-only**：LoRA 和主干都冻结。如果离线指标不够，下一步再做 **LoRA + DIM 的参数分组学习率**（DIM 高 LR、LoRA 低 LR），不要直接全量解冻。
+6. 真机评测必须用**混合场景交换可执行指令**；单场景 + 不可满足指令测的是 abstain，不是 instruction following。

@@ -98,6 +98,16 @@ class Observation(Generic[ArrayT]):
     tokenized_prompt: at.Int[ArrayT, "*b l"] | None = None
     # Tokenized prompt mask.
     tokenized_prompt_mask: at.Bool[ArrayT, "*b l"] | None = None
+    # Number of task tokens at the start of the prompt.  pi0.5 packs the
+    # discretised state after the task, and DIM pools only the task part.
+    task_token_len: at.Int[ArrayT, "*b"] | None = None
+    task_token_len_neg: at.Int[ArrayT, "*b"] | None = None
+    task_token_len_null: at.Int[ArrayT, "*b"] | None = None
+    # Counterfactual / null prompts used by the CIR auxiliary loss and CFG.
+    tokenized_prompt_neg: at.Int[ArrayT, "*b l"] | None = None
+    tokenized_prompt_neg_mask: at.Bool[ArrayT, "*b l"] | None = None
+    tokenized_prompt_null: at.Int[ArrayT, "*b l"] | None = None
+    tokenized_prompt_null_mask: at.Bool[ArrayT, "*b l"] | None = None
 
     # pi0-fast model specific fields.
 
@@ -112,6 +122,10 @@ class Observation(Generic[ArrayT]):
         # Ensure that tokenized_prompt and tokenized_prompt_mask are provided together.
         if ("tokenized_prompt" in data) != ("tokenized_prompt_mask" in data):
             raise ValueError("tokenized_prompt and tokenized_prompt_mask must be provided together.")
+        if ("tokenized_prompt_neg" in data) != ("tokenized_prompt_neg_mask" in data):
+            raise ValueError("tokenized_prompt_neg and tokenized_prompt_neg_mask must be provided together.")
+        if ("tokenized_prompt_null" in data) != ("tokenized_prompt_null_mask" in data):
+            raise ValueError("tokenized_prompt_null and tokenized_prompt_null_mask must be provided together.")
         # If images are uint8, convert them to [-1, 1] float32.
         for key in data["image"]:
             if data["image"][key].dtype == np.uint8:
@@ -124,6 +138,13 @@ class Observation(Generic[ArrayT]):
             state=data["state"],
             tokenized_prompt=data.get("tokenized_prompt"),
             tokenized_prompt_mask=data.get("tokenized_prompt_mask"),
+            task_token_len=data.get("task_token_len"),
+            task_token_len_neg=data.get("task_token_len_neg"),
+            task_token_len_null=data.get("task_token_len_null"),
+            tokenized_prompt_neg=data.get("tokenized_prompt_neg"),
+            tokenized_prompt_neg_mask=data.get("tokenized_prompt_neg_mask"),
+            tokenized_prompt_null=data.get("tokenized_prompt_null"),
+            tokenized_prompt_null_mask=data.get("tokenized_prompt_null_mask"),
             token_ar_mask=data.get("token_ar_mask"),
             token_loss_mask=data.get("token_loss_mask"),
         )
@@ -133,7 +154,9 @@ class Observation(Generic[ArrayT]):
         result = dataclasses.asdict(self)
         result["image"] = result.pop("images")
         result["image_mask"] = result.pop("image_masks")
-        return result
+        # Drop unset optional fields.  Keeping ``None`` values would turn them
+        # into object arrays when a batch is collated.
+        return {k: v for k, v in result.items() if v is not None}
 
 
 # Defines the format of the actions. This field is included as "actions" inside the dictionary
@@ -203,6 +226,13 @@ def preprocess_observation(
         state=observation.state,
         tokenized_prompt=observation.tokenized_prompt,
         tokenized_prompt_mask=observation.tokenized_prompt_mask,
+        task_token_len=observation.task_token_len,
+        task_token_len_neg=observation.task_token_len_neg,
+        task_token_len_null=observation.task_token_len_null,
+        tokenized_prompt_neg=observation.tokenized_prompt_neg,
+        tokenized_prompt_neg_mask=observation.tokenized_prompt_neg_mask,
+        tokenized_prompt_null=observation.tokenized_prompt_null,
+        tokenized_prompt_null_mask=observation.tokenized_prompt_null_mask,
         token_ar_mask=observation.token_ar_mask,
         token_loss_mask=observation.token_loss_mask,
     )

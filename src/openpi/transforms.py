@@ -252,6 +252,8 @@ class TokenizePrompt(DataTransformFn):
     def __call__(self, data: DataDict) -> DataDict:
         if (prompt := data.pop("prompt", None)) is None:
             raise ValueError("Prompt is required")
+        prompt_neg = data.pop("prompt_neg", None)
+        prompt_null = data.pop("prompt_null", None)
 
         if self.discrete_state_input:
             if (state := data.get("state", None)) is None:
@@ -259,11 +261,67 @@ class TokenizePrompt(DataTransformFn):
         else:
             state = None
 
+        def _as_str(value):
+            return value if isinstance(value, str) else value.item()
+
+        prompt = _as_str(prompt)
+        tokens, token_masks = self.tokenizer.tokenize(prompt, state)
+        out = {
+            **data,
+            "tokenized_prompt": tokens,
+            "tokenized_prompt_mask": token_masks,
+            # Where the task instruction ends and the discretised state begins.
+            "task_token_len": np.int32(self.tokenizer.task_token_len(prompt, state)),
+        }
+        # Optional counterfactual / null prompts for CIR and CFG.
+        if prompt_neg is not None:
+            prompt_neg = _as_str(prompt_neg)
+            neg_tokens, neg_masks = self.tokenizer.tokenize(prompt_neg, state)
+            out["tokenized_prompt_neg"] = neg_tokens
+            out["tokenized_prompt_neg_mask"] = neg_masks
+            out["task_token_len_neg"] = np.int32(self.tokenizer.task_token_len(prompt_neg, state))
+        if prompt_null is not None:
+            prompt_null = _as_str(prompt_null)
+            null_tokens, null_masks = self.tokenizer.tokenize(prompt_null, state)
+            out["tokenized_prompt_null"] = null_tokens
+            out["tokenized_prompt_null_mask"] = null_masks
+            out["task_token_len_null"] = np.int32(self.tokenizer.task_token_len(prompt_null, state))
+        return out
+
+
+@dataclasses.dataclass(frozen=True)
+class NegativePrompt(DataTransformFn):
+    """Attach a counterfactual instruction and a null instruction to each sample.
+
+    The mapping is keyed by the exact task string of the dataset.  The null
+    prompt (empty task) is attached unconditionally so the same pipeline can
+    train the classifier-free-guidance branch.
+    """
+
+    mapping: dict[str, str]
+
+    def __call__(self, data: DataDict) -> DataDict:
+        prompt = data.get("prompt")
+        out = {**data, "prompt_null": ""}
+        if prompt is None:
+            return out
         if not isinstance(prompt, str):
             prompt = prompt.item()
+        negative = self.mapping.get(prompt)
+        if negative is None:
+            # Paraphrases may not be in the mapping.  Always attach a negative
+            # from another task so every sample has the same keys after collate.
+            negative = next((v for v in self.mapping.values() if v != prompt), "")
+        out["prompt_neg"] = negative
+        return out
 
-        tokens, token_masks = self.tokenizer.tokenize(prompt, state)
-        return {**data, "tokenized_prompt": tokens, "tokenized_prompt_mask": token_masks}
+
+@dataclasses.dataclass(frozen=True)
+class NullPrompt(DataTransformFn):
+    """Attach only a null instruction (for classifier-free guidance)."""
+
+    def __call__(self, data: DataDict) -> DataDict:
+        return {**data, "prompt_null": ""}
 
 
 @dataclasses.dataclass(frozen=True)

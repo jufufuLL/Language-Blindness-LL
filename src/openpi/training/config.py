@@ -23,6 +23,7 @@ import openpi.policies.droid_policy as droid_policy
 import openpi.policies.libero_policy as libero_policy
 import openpi.policies.llbot_policy as llbot_policy
 import openpi.shared.download as _download
+import openpi.shared.nnx_utils as nnx_utils
 import openpi.shared.normalize as _normalize
 import openpi.training.droid_rlds_dataset as droid_rlds_dataset
 import openpi.training.misc.polaris_config as polaris_config
@@ -115,13 +116,25 @@ class ModelTransformFactory(GroupFactory):
 
     # If provided, will determine the default prompt that be used by the model.
     default_prompt: str | None = None
+    # Optional mapping from a task string to a counterfactual task string.  Used
+    # by the CIR auxiliary loss; the null prompt is attached in the same step.
+    negative_prompt_mapping: dict[str, str] | None = None
+    # Attach only a null prompt (classifier-free guidance without a counterfactual).
+    add_null_prompt: bool = False
 
     def __call__(self, model_config: _model.BaseModelConfig) -> _transforms.Group:
+        prompt_transforms: list[_transforms.DataTransformFn] = []
+        if self.negative_prompt_mapping:
+            prompt_transforms.append(_transforms.NegativePrompt(self.negative_prompt_mapping))
+        elif self.add_null_prompt:
+            prompt_transforms.append(_transforms.NullPrompt())
+
         match model_config.model_type:
             case _model.ModelType.PI0:
                 return _transforms.Group(
                     inputs=[
                         _transforms.InjectDefaultPrompt(self.default_prompt),
+                        *prompt_transforms,
                         _transforms.ResizeImages(224, 224),
                         _transforms.TokenizePrompt(
                             _tokenizer.PaligemmaTokenizer(model_config.max_token_len),
@@ -134,6 +147,7 @@ class ModelTransformFactory(GroupFactory):
                 return _transforms.Group(
                     inputs=[
                         _transforms.InjectDefaultPrompt(self.default_prompt),
+                        *prompt_transforms,
                         _transforms.ResizeImages(224, 224),
                         _transforms.TokenizePrompt(
                             _tokenizer.PaligemmaTokenizer(model_config.max_token_len),
@@ -296,6 +310,10 @@ class LeRobotLLbotDataConfig(DataConfigFactory):
 
     use_delta_joint_actions: bool = True
     default_prompt: str | None = None
+    # Task string -> counterfactual task string.  Enables CIR + CFG training.
+    negative_prompt_mapping: tyro.conf.Suppress[dict[str, str] | None] = None
+    # Attach a null prompt even when no counterfactual mapping is provided.
+    add_null_prompt: bool = False
 
     repack_transforms: tyro.conf.Suppress[_transforms.Group] = dataclasses.field(
         default=_transforms.Group(
@@ -336,7 +354,11 @@ class LeRobotLLbotDataConfig(DataConfigFactory):
                 outputs=[_transforms.AbsoluteActions(delta_action_mask)],
             )
 
-        model_transforms = ModelTransformFactory(default_prompt=self.default_prompt)(model_config)
+        model_transforms = ModelTransformFactory(
+            default_prompt=self.default_prompt,
+            negative_prompt_mapping=self.negative_prompt_mapping,
+            add_null_prompt=self.add_null_prompt,
+        )(model_config)
 
         base_config = self.create_base_config(assets_dirs, model_config)
         if self.multi_repo_ids:
@@ -538,6 +560,26 @@ class LeRobotDROIDDataConfig(DataConfigFactory):
 
 
 @dataclasses.dataclass(frozen=True)
+class CounterfactualConfig:
+    """Auxiliary losses that make the instruction a causal variable.
+
+    ``wrong`` swaps the prompt for another task's instruction, ``null`` removes
+    the task instruction entirely.  Both hinges only require the correct prompt
+    to be better by ``margin``; well-separated pairs receive no extra gradient.
+    """
+
+    enabled: bool = False
+    lambda_wrong: float = 0.5
+    lambda_null: float = 0.25
+    margin_wrong: float = 0.02
+    margin_null: float = 0.01
+    prompt_dropout: float = 0.1
+    # Compute the auxiliary losses on a sub-batch to keep peak memory low.
+    # Set to 0 to use the full batch.
+    aux_batch_size: int = 8
+
+
+@dataclasses.dataclass(frozen=True)
 class TrainConfig:
     # Name of the config. Must be unique. Will be used to reference this config.
     name: tyro.conf.Suppress[str]
@@ -563,6 +605,8 @@ class TrainConfig:
     lr_schedule: _optimizer.LRScheduleConfig = dataclasses.field(default_factory=_optimizer.CosineDecaySchedule)
     optimizer: _optimizer.OptimizerConfig = dataclasses.field(default_factory=_optimizer.AdamW)
     ema_decay: float | None = 0.99
+    # Auxiliary counterfactual instruction ranking loss (CIR).
+    counterfactual: CounterfactualConfig = dataclasses.field(default_factory=CounterfactualConfig)
 
     # Specifies which weights should be frozen.
     freeze_filter: tyro.conf.Suppress[Filter] = dataclasses.field(default_factory=nnx.Nothing)
@@ -968,6 +1012,65 @@ _CONFIGS = [
             paligemma_variant="gemma_2b_lora",
             action_expert_variant="gemma_300m_lora",
         ).get_freeze_filter(),
+        ema_decay=None,
+    ),
+    # Phase-1 反事实快实验：从双任务 LoRA checkpoint 出发，冻结主干与 LoRA，
+    # 只训练 DIM（直接指令调制），并加入 CIR（换指令排序损失）和 prompt dropout。
+    # 不需要新数据，用来先验证“直接语言通道”能否把语言通路重新激活。
+    TrainConfig(
+        name="pi05_llbot_cf",
+        model=pi0_config.Pi0Config(
+            pi05=True,
+            action_horizon=10,
+            paligemma_variant="gemma_2b_lora",
+            action_expert_variant="gemma_300m_lora",
+            lang_cond=anchoring.LangCondConfig(enabled=True, hidden_dim=256),
+        ),
+        data=LeRobotLLbotDataConfig(
+            repo_id="bag_multi",
+            multi_repo_ids=("bag1029_47", "bag1124"),
+            base_config=DataConfig(prompt_from_task=True),
+            assets=AssetsConfig(asset_id="bag_multi"),
+            # 两条训练任务互为反事实负样本；同时附加空指令用于 CFG。
+            negative_prompt_mapping={
+                "把白色盒子上的黑色笔插入到左边的黑色笔筒里": "把杯子放到盘子上",
+                "把杯子放到盘子上": "把白色盒子上的黑色笔插入到左边的黑色笔筒里",
+            },
+        ),
+        # 从双任务 LoRA 的最终 checkpoint 续训；lang_cond 是新参数，保持随机初始化。
+        weight_loader=weight_loaders.CheckpointWeightLoader(
+            "/public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/checkpoints/"
+            "pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999/params",
+            missing_regex=".*(lora|lang_cond).*",
+        ),
+        # DIM-only 阶段：主干和 LoRA 全部冻结，只训练约 1M 参数的 lang_cond。
+        # 因此可以用较大的学习率（与 anchor 阶段同量级）。
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=100,
+            peak_lr=1e-3,
+            decay_steps=3_000,
+            decay_lr=1e-4,
+        ),
+        counterfactual=CounterfactualConfig(
+            enabled=True,
+            lambda_wrong=0.5,
+            lambda_null=0.25,
+            # 双任务 LoRA 收敛后 flow loss ≈ 0.008，margin 取它的 25%/12.5%，
+            # 避免 hinge 永远激活、把错误指令的 loss 无限推高。
+            margin_wrong=0.002,
+            margin_null=0.001,
+            prompt_dropout=0.1,
+            aux_batch_size=8,
+        ),
+        num_train_steps=3_000,
+        batch_size=32,
+        fsdp_devices=1,
+        num_workers=4,
+        log_interval=50,
+        save_interval=500,
+        keep_period=1_000,
+        # 冻结除 DIM 之外的全部参数（含 LoRA），先单独验证“直接语言通道”假设。
+        freeze_filter=nnx.Not(nnx_utils.PathRegex(".*lang_cond.*")),
         ema_decay=None,
     ),
     #

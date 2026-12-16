@@ -91,6 +91,62 @@ def run_prompts(policy, prompts, noise) -> dict[str, np.ndarray]:
     return actions
 
 
+def run_prompts_multi(policy, prompts, noises) -> dict[str, list[np.ndarray]]:
+    actions = {}
+    for prompt in prompts:
+        observation = make_observation(prompt, ARGS.obs_npz)
+        actions[prompt] = [
+            np.asarray(policy.infer(observation, noise=noise)["actions"], dtype=np.float32)
+            for noise in noises
+        ]
+    return actions
+
+
+def sensitivity_report(label: str, actions_by_prompt: dict[str, list[np.ndarray]]) -> None:
+    """Summarise prompt sensitivity over several fixed noise seeds.
+
+    The leave-one-out nearest-centroid accuracy is a threshold-free measure of
+    whether the action chunk carries information about the instruction:
+    ~1/num_prompts means the policy is blind, ~1.0 means it is discriminative.
+    """
+    prompts = list(actions_by_prompt)
+    seeds = len(next(iter(actions_by_prompt.values())))
+    print(f"\n=== {label}: prompt sensitivity over {seeds} noise seeds ===")
+    for i in range(len(prompts)):
+        for j in range(i + 1, len(prompts)):
+            diffs = []
+            for a, b in zip(actions_by_prompt[prompts[i]], actions_by_prompt[prompts[j]]):
+                denom = np.linalg.norm(a) + np.linalg.norm(b) + 1e-8
+                diffs.append(np.linalg.norm(a - b) / denom)
+            print(f"  {prompts[i]!r} vs {prompts[j]!r}: mean Δ={np.mean(diffs):.6f}")
+
+    if len(prompts) < 2:
+        return
+    correct = 0
+    total = 0
+    for prompt in prompts:
+        for k in range(seeds):
+            centroids = {}
+            for other in prompts:
+                vals = [
+                    actions_by_prompt[other][m]
+                    for m in range(seeds)
+                    if not (other == prompt and m == k)
+                ]
+                centroids[other] = np.mean(np.stack(vals), axis=0)
+            dists = {
+                other: np.linalg.norm(actions_by_prompt[prompt][k] - centroids[other])
+                for other in prompts
+            }
+            pred = min(dists, key=dists.get)
+            correct += int(pred == prompt)
+            total += 1
+    print(
+        f"  leave-one-out action classifier accuracy: {correct / total:.3f} "
+        f"(chance={1 / len(prompts):.3f})"
+    )
+
+
 def pairwise_report(label: str, actions: dict[str, np.ndarray]) -> None:
     prompts = list(actions)
     print(f"\n=== {label}: per-prompt action statistics ===")
@@ -127,6 +183,12 @@ def main():
     parser.add_argument("--prompts", nargs="+", default=list(DEFAULT_PROMPTS))
     parser.add_argument("--noise-seed", type=int, default=0)
     parser.add_argument(
+        "--noise-seeds",
+        type=int,
+        default=1,
+        help="run each prompt with N fixed noise seeds and report a leave-one-out action classifier",
+    )
+    parser.add_argument(
         "--obs-npz",
         default=None,
         help="optional real observation: state [20] + images_{stereo_left_eye,stereo_right_eye,right_hand}",
@@ -150,15 +212,24 @@ def main():
     if (ARGS.config_b is None) != (ARGS.checkpoint_b is None):
         parser.error("--config-b and --checkpoint-b must be provided together")
 
-    noise = np.random.default_rng(ARGS.noise_seed).standard_normal(
-        (ACTION_HORIZON, ACTION_DIM)
-    ).astype(np.float32)
+    noises = [
+        np.random.default_rng(ARGS.noise_seed + i)
+        .standard_normal((ACTION_HORIZON, ACTION_DIM))
+        .astype(np.float32)
+        for i in range(max(1, ARGS.noise_seeds))
+    ]
+    noise = noises[0]
 
     label_a = "A " + ARGS.config_a + (" +IGAR" if ARGS.igar_a else "")
     print(f"Loading {label_a}: checkpoint={ARGS.checkpoint_a}")
     policy_a = load_policy(ARGS.config_a, ARGS.checkpoint_a, ARGS.igar_a)
-    actions_a = run_prompts(policy_a, ARGS.prompts, noise)
-    pairwise_report(label_a, actions_a)
+    if ARGS.noise_seeds > 1:
+        actions_multi_a = run_prompts_multi(policy_a, ARGS.prompts, noises)
+        sensitivity_report(label_a, actions_multi_a)
+        actions_a = {p: v[0] for p, v in actions_multi_a.items()}
+    else:
+        actions_a = run_prompts(policy_a, ARGS.prompts, noise)
+        pairwise_report(label_a, actions_a)
 
     actions_b = None
     if ARGS.config_b is not None:
@@ -167,8 +238,13 @@ def main():
         del policy_a
         gc.collect()
         policy_b = load_policy(ARGS.config_b, ARGS.checkpoint_b, ARGS.igar_b)
-        actions_b = run_prompts(policy_b, ARGS.prompts, noise)
-        pairwise_report(label_b, actions_b)
+        if ARGS.noise_seeds > 1:
+            actions_multi_b = run_prompts_multi(policy_b, ARGS.prompts, noises)
+            sensitivity_report(label_b, actions_multi_b)
+            actions_b = {p: v[0] for p, v in actions_multi_b.items()}
+        else:
+            actions_b = run_prompts(policy_b, ARGS.prompts, noise)
+            pairwise_report(label_b, actions_b)
         compare_models(actions_a, actions_b)
 
     if ARGS.out:
