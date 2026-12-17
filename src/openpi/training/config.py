@@ -571,6 +571,10 @@ class CounterfactualConfig:
     enabled: bool = False
     lambda_wrong: float = 0.5
     lambda_null: float = 0.25
+    # Trust-region: keep the correct-prompt velocity close to the frozen
+    # baseline (DIM gate = 0).  This prevents CIR from improving the relative
+    # gap by degrading the correct behavior.
+    lambda_reg: float = 0.0
     margin_wrong: float = 0.02
     margin_null: float = 0.01
     prompt_dropout: float = 0.1
@@ -1055,6 +1059,9 @@ _CONFIGS = [
             enabled=True,
             lambda_wrong=0.5,
             lambda_null=0.25,
+            # trust-region：正确指令的动作速度必须贴近 gate=0 的冻结基线，
+            # 防止 CIR 通过“把正确行为也变差”来拉大相对 gap。
+            lambda_reg=5.0,
             # 双任务 LoRA 收敛后 flow loss ≈ 0.008，margin 取它的 25%/12.5%，
             # 避免 hinge 永远激活、把错误指令的 loss 无限推高。
             margin_wrong=0.002,

@@ -254,10 +254,22 @@ class Pi0(_model.BaseModel):
         z = anchoring.pool_task_tokens(text_hidden, mask)
         return self.lang_cond(z)
 
-    @override
-    def compute_loss(
-        self, rng: at.KeyArrayLike, observation: _model.Observation, actions: _model.Actions, *, train: bool = False
-    ) -> at.Float[at.Array, "*b ah"]:
+    @at.typecheck
+    def compute_velocity(
+        self,
+        rng: at.KeyArrayLike,
+        observation: _model.Observation,
+        actions: _model.Actions,
+        *,
+        train: bool = False,
+        dim_scale: float = 1.0,
+    ) -> tuple[at.Float[at.Array, "*b ah ad"], at.Float[at.Array, "*b ah ad"]]:
+        """Return the predicted flow velocity and the flow-matching target.
+
+        ``dim_scale`` scales the DIM language modulation.  ``dim_scale=0``
+        yields the frozen baseline policy (DIM off), which the trust-region
+        regularizer uses as the reference.
+        """
         preprocess_rng, noise_rng, time_rng = jax.random.split(rng, 3)
         observation = _model.preprocess_observation(preprocess_rng, observation, train=train)
 
@@ -296,6 +308,8 @@ class Pi0(_model.BaseModel):
             assert prefix_out is not None
             lang_cond = self._language_condition(observation, prefix_out)
             assert lang_cond is not None
+            if dim_scale != 1.0:
+                lang_cond = lang_cond * dim_scale
             assert adarms_cond is not None
 
             suffix_attn_mask = make_attn_mask(suffix_mask, suffix_ar_mask)
@@ -313,7 +327,13 @@ class Pi0(_model.BaseModel):
             assert suffix_out is not None
 
         v_t = self.action_out_proj(suffix_out[:, -self.action_horizon :])
+        return v_t, u_t
 
+    @override
+    def compute_loss(
+        self, rng: at.KeyArrayLike, observation: _model.Observation, actions: _model.Actions, *, train: bool = False
+    ) -> at.Float[at.Array, "*b ah"]:
+        v_t, u_t = self.compute_velocity(rng, observation, actions, train=train)
         return jnp.mean(jnp.square(v_t - u_t), axis=-1)
 
     @override

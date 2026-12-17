@@ -151,6 +151,10 @@ def train_step(
 
     train_rng = jax.random.fold_in(rng, state.step)
     observation, actions = batch
+    # Keep the original correct-prompt observation for the trust-region term;
+    # prompt dropout below must not affect it.
+    reg_obs = observation
+    reg_actions = actions
 
     # Prompt dropout: replace the instruction with the null prompt on a random
     # subset so the same checkpoint can be used with classifier-free guidance.
@@ -177,8 +181,9 @@ def train_step(
     ):
         chunked_loss = model.compute_loss(rng, observation, actions, train=True)
         loss_c = jnp.mean(chunked_loss)
+        aux: dict[str, at.Array] = {"loss_c": loss_c}
         if not cf.enabled:
-            return loss_c
+            return loss_c, aux
 
         total = loss_c
         aux_obs, aux_actions = observation, actions
@@ -186,9 +191,24 @@ def train_step(
         if cf.aux_batch_size and cf.aux_batch_size < observation.state.shape[0]:
             aux_obs = _take_batch(observation, cf.aux_batch_size)
             aux_actions = actions[: cf.aux_batch_size]
-            # Compare the three prompts on exactly the same sub-batch so the
-            # hinge is not biased by a batch-mean mismatch.
+            # Compare the prompts on exactly the same sub-batch so the hinge is
+            # not biased by a batch-mean mismatch.
             loss_ref = jnp.mean(model.compute_loss(rng, aux_obs, aux_actions, train=True))
+        aux["loss_ref"] = loss_ref
+
+        # Trust region: keep the *correct-prompt* velocity close to the frozen
+        # baseline (DIM gate = 0).  Without this, CIR can improve the relative
+        # gap by degrading the correct behavior as well.
+        if cf.lambda_reg > 0.0:
+            reg_obs_aux, reg_actions_aux = reg_obs, reg_actions
+            if cf.aux_batch_size and cf.aux_batch_size < observation.state.shape[0]:
+                reg_obs_aux = _take_batch(reg_obs, cf.aux_batch_size)
+                reg_actions_aux = reg_actions[: cf.aux_batch_size]
+            v_c, _ = model.compute_velocity(rng, reg_obs_aux, reg_actions_aux, train=True, dim_scale=1.0)
+            v_b, _ = model.compute_velocity(rng, reg_obs_aux, reg_actions_aux, train=True, dim_scale=0.0)
+            loss_reg = jnp.mean(jnp.square(v_c - jax.lax.stop_gradient(v_b)))
+            aux["loss_reg"] = loss_reg
+            total = total + cf.lambda_reg * loss_reg
 
         # Counterfactual ranking: the correct instruction must fit the
         # demonstrated action better than another task's instruction.
@@ -199,6 +219,7 @@ def train_step(
                 task_token_len=aux_obs.task_token_len_neg,
             )
             loss_w = jnp.mean(model.compute_loss(rng, wrong_obs, aux_actions, train=True))
+            aux["loss_w"] = loss_w
             total = total + cf.lambda_wrong * jax.nn.relu(cf.margin_wrong - (loss_w - loss_ref))
 
         # Unconditional ranking: removing the task must hurt the fit.  This is
@@ -210,13 +231,16 @@ def train_step(
                 task_token_len=aux_obs.task_token_len_null,
             )
             loss_0 = jnp.mean(model.compute_loss(rng, null_obs, aux_actions, train=True))
+            aux["loss_0"] = loss_0
             total = total + cf.lambda_null * jax.nn.relu(cf.margin_null - (loss_0 - loss_ref))
 
-        return total
+        return total, aux
 
     # Filter out frozen params.
     diff_state = nnx.DiffState(0, config.trainable_filter)
-    loss, grads = nnx.value_and_grad(loss_fn, argnums=diff_state)(model, train_rng, observation, actions)
+    (loss, aux), grads = nnx.value_and_grad(loss_fn, argnums=diff_state, has_aux=True)(
+        model, train_rng, observation, actions
+    )
 
     params = state.params.filter(config.trainable_filter)
     updates, new_opt_state = state.tx.update(grads, state.opt_state, params)
@@ -249,6 +273,7 @@ def train_step(
         "grad_norm": optax.global_norm(grads),
         "param_norm": optax.global_norm(kernel_params),
     }
+    info.update(aux)
     if getattr(model, "lang_cond", None) is not None:
         info["lang_gate"] = model.lang_cond.gate.value
     return new_state, info
@@ -326,7 +351,12 @@ def main(config: _config.TrainConfig):
         if step % config.log_interval == 0:
             stacked_infos = common_utils.stack_forest(infos)
             reduced_info = jax.device_get(jax.tree.map(jnp.mean, stacked_infos))
-            info_str = ", ".join(f"{k}={v:.4f}" for k, v in reduced_info.items())
+            if step == 0:
+                logging.info("info types: %s", {k: type(v).__name__ for k, v in reduced_info.items()})
+            info_str = ", ".join(
+                f"{k}={float(v):.4f}" if hasattr(v, "dtype") or isinstance(v, (int, float)) else f"{k}={v}"
+                for k, v in reduced_info.items()
+            )
             pbar.write(f"Step {step}: {info_str}")
             wandb.log(reduced_info, step=step)
             infos = []

@@ -585,10 +585,13 @@ $$
 \mathcal{L}
 =L_c
 +\lambda_w\bigl[m_w-(L_w-L_c)\bigr]_+
-+\lambda_0\bigl[m_0-(L_0-L_c)\bigr]_+.
++\lambda_0\bigl[m_0-(L_0-L_c)\bigr]_+
++\lambda_{\text{reg}}\bigl\lVert v_{\text{DIM}}(o,\ell)-v_{\text{base}}(o,\ell)\bigr\rVert^2.
 $$
 
-两个 hinge 只要求「正确指令比错误/空指令好一个 margin」。一旦 gap 超过 margin，梯度消失，不会把错误指令的 loss 无限推高。
+前两个 hinge 只要求「正确指令比错误/空指令好一个 margin」。一旦 gap 超过 margin，梯度消失，不会把错误指令的 loss 无限推高。
+
+最后一项是 **trust-region**：$v_{\text{base}}$ 是同一主干在 DIM gate=0 时的速度场，也就是冻结基线。它强制正确指令的动作不要偏离基线太远。没有这一项时，CIR 可以靠一个全局偏置把 $L_c$ 降下去、同时让 $L_w$ 也变差；训练 loss 更低，但真机正确任务会退化。首轮 DIM-only 真机结果正是这种情况，详见 15.3 第 6 条。
 
 ### 12.2 为什么是配对比较
 
@@ -625,6 +628,25 @@ $$
 - 杯场景 + 笔指令。
 
 因此 Phase 1 可以在**不采新数据**的情况下跑 CIR。它不能教模型「在混合场景里选对目标」，但可以先验证：**语言信号是否被重新接入动作生成**。
+
+### 12.6 trust-region：为什么 CIR 需要一个正确行为锚
+
+CIR 的 hinge 是**相对**的：它只要求 $L_w - L_c$ 超过 margin，并不要求 $L_c$ 本身保持不变。于是存在一条退化解：
+
+$$
+\text{把 } L_c \text{ 和 } L_w \text{ 一起变差，但让 } L_w \text{ 更差}.
+$$
+
+首轮 DIM-only 就出现了这种情况：正确指令的 $L_c$ 从 0.0293 降到 0.0251（训练集上更低），但正确指令的动作相对 9999 偏移了约 1.1–1.2%；真机上表现为抓取精度下降、混合场景中途改向。这不是语言能力提升，而是 DIM 学成了一个降低训练 loss 的全局偏置。
+
+trust-region 项的作用：
+
+- 用 $v_{\text{base}}$（gate=0）作为冻结参考，$v_{\text{DIM}}$ 必须贴近它；
+- 梯度只回传到 DIM，不回传到 baseline；
+- CIR 仍然可以让错误/空指令更差，但不能靠牺牲正确行为来做到；
+- 训练和推理仍然用同一个 DIM，不增加第二个模型。
+
+实现上，`Pi0.compute_velocity(..., dim_scale=0.0)` 给出 $v_{\text{base}}$，`dim_scale=1.0` 给出 $v_{\text{DIM}}$；两者用同一个 RNG，噪声、时间、图像增强完全一致。$\lambda_{\text{reg}}$ 建议从 5 开始，离线判据是正确指令的 $d_c$ 降到 0.2% 以下，同时 wrong-prompt gap 仍大于 0.002。
 
 ---
 
@@ -717,6 +739,7 @@ IGAR 和 Anchor 的负结果不再是失败，而是机制证据：**只改注�
 3. 从随机初始化开始时，adaRMS Dense 为零会导致 gate 首步梯度为零；本文 Phase 1 从预训练 checkpoint 继续训练，因此不受影响。这一点应在实验设置里说明。
 4. CIR 的 wrong 分支需要「另一条任务的指令」；两任务数据天然满足。更多任务时可以用随机负采样或 hardest-negative 采样。
 5. CFG 会增加推理延迟；本文把它作为可选出厂旋钮，主表同时报告 w=1 与 w=1.5–3.0 的结果。
+6. **首轮真机负面结果（DIM-only 2999）**：正确指令上的抓取精度下降；混合场景给杯指令时先执行笔任务、中途转向杯，最终放置失败。离线复核显示正确指令的 action shift 约 1.1–1.2%，而 `Lc` 从 0.0293 降到 0.0251，说明 CIR 的 hinge 只约束了相对 gap，DIM 学成了降低训练 loss 的全局偏置。这个结果应如实写进论文：**部分语言接地（partial grounding）如果与视觉先验冲突，可能比完全失明更危险**——它会制造犹豫/中途改向，反而降低任务成功率。修正方向是给 CIR 加 trust-region 正则 $\lambda_{\text{reg}}\lVert v_{\text{DIM}}-v_{\text{base}}\rVert^2$，先保证正确任务不被破坏，再推错误指令。
 
 ---
 

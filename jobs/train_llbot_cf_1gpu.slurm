@@ -56,8 +56,8 @@ print("sub lengths:", [len(d) for d in ds.datasets])
 PY
 
 # 2) 训练（首次跑用 --overwrite；要续训改成 --resume）
-echo "[2/2] training pi05_llbot_cf"
+echo "[2/2] training pi05_llbot_cf (trust-region)"
 .venv/bin/python scripts/train.py pi05_llbot_cf \
-    --exp-name=llbot_cf_bag_multi \
+    --exp-name=llbot_cf_reg_bag_multi \
     --overwrite \
     --no-wandb-enabled

@@ -406,15 +406,18 @@ python scripts/eval_linguistic_grounding.py score --input rollouts.csv --out rep
 L_c   = flow_loss(o, a, prompt)
 L_w   = flow_loss(o, a, prompt_neg)
 L_0   = flow_loss(o, a, prompt_null)
+L_reg = ||v_DIM(o, prompt) − stopgrad(v_base(o, prompt))||²
 L     = L_c + λ_w · relu(m_w − (L_w − L_c))
             + λ_0 · relu(m_0 − (L_0 − L_c))
+            + λ_reg · L_reg
 ```
 
 - 三路使用**同一个 RNG**，噪声、时间、图像增强完全相同；
 - `prompt_neg` 由 `NegativePrompt` 从任务映射里取另一条任务；
 - `prompt_null` 是空任务（`Task: , State: ...`），同时用于 CFG 的无条件分支；
-- 默认 `λ_w=0.5, λ_0=0.25, m_w=0.002, m_0=0.001`；
+- 默认 `λ_w=0.5, λ_0=0.25, m_w=0.002, m_0=0.001, λ_reg=5.0`；
 - `m_w/m_0` 是相对当前 loss（≈0.008）选的，避免 hinge 永远激活；
+- **trust-region**：`v_base` 用同一主干在 DIM gate=0 时的速度场，`stopgrad` 后作为参考；首轮 2999 的教训是，没有这一项时 CIR 会把正确行为也变差；
 - prompt dropout 默认 0.1，在 `train_step` 里用 JAX RNG 完成，不依赖数据 worker 的随机性。
 
 ### 9.5 新增训练配置 `pi05_llbot_cf`
@@ -424,7 +427,8 @@ L     = L_c + λ_w · relu(m_w − (L_w − L_c))
 - 初始化：从 `checkpoints/pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999/params` 加载，`missing_regex=".*(lora|lang_cond).*"`；
 - 冻结：`freeze_filter=nnx.Not(PathRegex(".*lang_cond.*"))`，**只训练 5 个 `lang_cond` 参数**；
 - 优化：CosineDecay，`peak_lr=1e-3`、`decay_lr=1e-4`、100 步 warmup、3000 步；
-- batch 32、单卡、`ema_decay=None`、每 500 步存一次、保留 1000 的倍数。
+- batch 32、单卡、`ema_decay=None`、每 500 步存一次、保留 1000 的倍数；
+- CIR：`λ_reg=5.0`；trust-region 版使用新 exp `llbot_cf_reg_bag_multi`，旧 `llbot_cf_bag_multi/2999` 保留为负面结果，不覆盖。
 
 ### 9.6 运行方式
 
@@ -465,7 +469,9 @@ tmux kill-session -t cf_phase1
 - 真实数据 batch：`task_token_len=18`、`task_token_len_neg=10`、`task_token_len_null=4`；
 - 真实 batch 跑完整 `train_step`：`loss=1.938`、`grad_norm=0.0575`、`lang_gate=-0.00099999`（单步后离开 0）；
 - `pi05_llbot_cf` 的可训练参数只有 `lang_cond/{gate, proj_in/*, proj_out/*}`；
-- `scripts/train.py --help` 能注册 `pi05_llbot_cf`。
+- `scripts/train.py --help` 能注册 `pi05_llbot_cf`；
+- trust-region 烟测：`train_step` 的 `info` 包含 `loss_c/loss_ref/loss_reg/loss_w/loss_0`；gate 打开后 `loss_reg` 从 0 变为非零；
+- trust-region 正式训练（`llbot_cf_reg_bag_multi`）step 50：`lang_gate=-0.0013`、`loss_reg=0.0001`、GPU 73.5/80GB、约 2.4s/step。
 
 **未验证**：A800 上真实 2B checkpoint 的 DIM-only 训练、真机 rollout、CFG 实际延迟。这些需要按 `README_ANCHOR.md` 的 Phase 1 步骤跑。
 

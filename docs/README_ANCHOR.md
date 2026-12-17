@@ -506,7 +506,8 @@ C0 +Anchor
 | 模型 | π0.5 + LoRA 结构 + `LangCondConfig(enabled=True, hidden_dim=256)` |
 | 可训练参数 | **只有 `lang_cond/*`（约 0.8M）**；主干、LoRA、image encoder 全部冻结 |
 | 数据 | `bag1029_47 + bag1124`，两条任务互为反事实负样本 |
-| 损失 | $L_c + 0.5[m_w-(L_w-L_c)]_+ + 0.25[m_0-(L_0-L_c)]_+$，$m_w=0.002,m_0=0.001$ |
+| 损失 | $L_c + 0.5[m_w-(L_w-L_c)]_+ + 0.25[m_0-(L_0-L_c)]_+ + 5.0\lVert v_{\text{DIM}}-v_{\text{base}}\rVert^2$，$m_w=0.002,m_0=0.001$ |
+| trust-region | $v_{\text{base}}$ 用 gate=0 的同一主干，`stopgrad` 后作为参考；防止 CIR 通过破坏正确行为来拉大 gap |
 | prompt dropout | 0.1（训练 CFG 的无条件分支） |
 | 优化 | CosineDecay，peak_lr=1e-3，decay_lr=1e-4，100 warmup，3000 步 |
 | batch | 32，单卡，`ema_decay=None` |
@@ -573,6 +574,21 @@ squeue -s -j <JOBID>
 > - 真实 batch（8 帧）配对诊断：wrong-prompt loss gap **0.00115 → 0.00878（约 7.6×）**，wrong-prompt action difference **0.0073 → 0.0234（约 3.2×）**；
 > - null gap 0.00257 → 0.00212，基本不变；
 > - 结论：**CIR 在 loss 层面确实生效，但 DIM-only 的动作权限还偏小**。真机上预期只有小幅变化；稳定切换目标需要 Phase 1b（LoRA + DIM 参数分组）或 Phase 2 混合场景数据。
+
+> **2026-12-16 真机结果（2999）**
+>
+> - 单独执行杯→盘：抓取精度下降，明显不如 9999 双任务基线；
+> - 混合场景给杯→盘指令：先执行笔任务，走到一半又转向杯子；9999 则是一直抓笔；
+> - 混合场景任务通常失败，抓完放不准。
+>
+> 离线复核：2999 在正确指令上的 `Lc` 从 0.0293 降到 0.0251，correct-prompt action shift 约 **1.1–1.2%**；wrong-prompt gap 从 0.00115 升到 0.0088。也就是说，**CIR 只约束了“错误指令要更差”，没有约束“正确指令不能变差”**，DIM 学成了一个降低训练 loss 的全局偏置；真机 OOD 场景把这个 1% 量级的偏移放大成了抓取误差。
+>
+> 修正方向：给 CIR 加 **trust-region 正则**
+> $\lambda_{\text{reg}}\lVert v_{\text{DIM}}(o,\ell)-v_{\text{base}}(o,\ell)\rVert^2$
+>（$v_{\text{base}}$ 用 gate=0 的同一主干计算，不增加第二个模型），先保证正确任务不被破坏，再让 CIR 推错误指令。之后再做 Phase 1b（LoRA + DIM）或 Phase 2 数据。
+>
+> 当前正在跑 trust-region 版：`checkpoints/pi05_llbot_cf/llbot_cf_reg_bag_multi/`。
+> 离线判据：正确指令 `d_c_vs_base < 0.2%`，同时 wrong-prompt gap > 0.002。满足后再上真机测单任务抓取是否恢复。
 
 ### 10.5 真机评测协议修正
 
