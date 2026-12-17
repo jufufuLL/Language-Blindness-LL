@@ -590,6 +590,26 @@ squeue -s -j <JOBID>
 > 当前正在跑 trust-region 版：`checkpoints/pi05_llbot_cf/llbot_cf_reg_bag_multi/`。
 > 离线判据：正确指令 `d_c_vs_base < 0.2%`，同时 wrong-prompt gap > 0.002。满足后再上真机测单任务抓取是否恢复。
 
+> **2026-12-17 trust-region 训练结果（`llbot_cf_reg_bag_multi/2999`）**
+>
+> 训练 3000 步完成，`lang_gate=-0.0234`、`loss_c≈0.0073`、`loss_w≈0.040`、`loss_reg≈0.0001`。
+>
+> 真实 batch 离线对比（8 帧，同 RNG）：
+>
+> | 指标 | 9999 基线 | 旧 DIM 2999 | trust-region 2999 |
+> |---|---|---|---|
+> | `Lc` | 0.0292 | 0.0252 | 0.0287 |
+> | wrong-prompt gap | 0.0013 | 0.0088 | **0.0162** |
+> | `d_c_vs_base` | — | 1.16% | **0.25%** |
+> | `d_c_vs_w` | — | 2.32% | **3.00%** |
+> | null gap | 0.0026 | 0.0021 | 0.0022 |
+>
+> - 正确指令漂移从 1.16% 降到 0.25%（约 4.6×），wrong-prompt gap 反而从 0.0088 升到 0.0162；
+> - 目标阈值 `d_c_vs_base < 0.2%` 略差一点（0.25%），逐帧看 7/8 帧在 0.2% 附近，1 帧 0.51%；
+> - 单帧物理动作空间里 prompt Δ 仍然很小（约 0.17–0.27%），分类器 ≈ chance，说明语言效应在归一化空间明显、在物理动作尺度上仍偏弱；
+> - 下一步：先在真机单独测杯→盘确认抓取恢复；若恢复，再测混合场景 prompt swap；若混合场景仍不切换，进入 Phase 1b（LoRA + DIM 参数分组）或 Phase 2 数据。
+> - 顺带修复 `diagnose_prompt_sensitivity.py` 的 leave-one-out 分类器泄漏（同一 noise seed 被其他 prompt 的质心包含，导致失明时准确率恒为 0）。
+
 ### 10.5 真机评测协议修正
 
 Phase 1 之后，不要再用「只有杯盘 + 笔指令」作为唯一证据。它测的是 **abstain**，不是 instruction following。
@@ -642,3 +662,85 @@ Phase 1 只能证明「语言可以被重新接入」，不能保证混合场景
 - prompt dropout 已经训练了 CFG 的无条件分支，但 `sample_actions` 里的 **CFG 推理开关尚未实现**；下一步加 `--cfg-scale`，用 $v=v_0+w(v_c-v_0)$。
 - CIR-wrong 需要「另一条任务的指令」；两任务数据天然满足。更多任务时需要负采样策略。
 - 真机走 PyTorch `model.safetensors` 时，DIM 需要同步移植到 `models_pytorch/`；当前只支持 JAX server。
+
+### 10.9 Phase 2a：合成拒绝监督（无需采新数据）
+
+> 真机反馈：单任务抓取恢复接近 9999，但混合场景精度差、桌子太满，更希望机器人在「指令不属于当前场景」时**拒绝行动**。
+> 这一节给出不采新数据、只用现有帧合成「拒绝/保持」监督的方案。
+
+#### 核心想法
+
+模型从没见过「不动」的示范，所以不可能学会拒绝。但在 delta 动作空间里，「不动」是**已知的**：
+
+- 手臂/头部 delta 动作 = 0；
+- 夹爪是绝对动作，保持当前开合 = 当前 `state`；
+- 归一化到模型动作空间后，得到一个与当前状态相关的 hold 目标 $a^{\text{hold}}$。
+
+对每个训练样本 $(o,a,\ell)$，数据里已经带了另一条任务的指令 $\ell'$（`tokenized_prompt_neg`）。定义：
+
+$$
+\mathcal{L}_{\text{refuse}}
+=\bigl\lVert v_\theta(x_t,t,o,\ell') - u_t(a^{\text{hold}})\bigr\rVert^2.
+$$
+
+也就是说：**同一个场景、换成不属于它的指令时，目标不是视觉上显著的动作，而是保持不动。** 正样本 $(o,a,\ell)$ 与拒绝样本 $(o,a^{\text{hold}},\ell')$ 构成完整的 2×2 反事实配对：
+
+| 场景 | 指令 | 目标动作 |
+|---|---|---|
+| 杯+盘 | 杯→盘 | 抓取（现有数据） |
+| 杯+盘 | 笔→筒 | **hold** |
+| 笔+筒 | 笔→筒 | 抓取（现有数据） |
+| 笔+筒 | 杯→盘 | **hold** |
+
+#### 为什么不需要新数据
+
+- 场景图像、状态、正确指令都来自现有 `bag1029_47` + `bag1124`；
+- 错误指令来自 `negative_prompt_mapping`（两任务互为负样本）；
+- hold 目标由当前 `state` 解析计算，不需要遥操作或录制。
+
+这比「只有杯盘 + 笔指令」的真机测试更干净：训练分布和测试分布完全一致（单场景 + 错误指令 → 不动），不需要把桌子占满。
+
+#### 训练配置 `pi05_llbot_cf_refuse`
+
+| 项 | 值 |
+|---|---|
+| 初始化 | `checkpoints/pi05_llbot_cf/llbot_cf_reg_bag_multi/2999/params`（trust-region DIM） |
+| 可训练参数 | 仍只有 `lang_cond/*`；主干与 LoRA 冻结 |
+| 损失 | $L_c + \lambda_{\text{reg}}\lVert v_{\text{DIM}}-v_{\text{base}}\rVert^2 + \lambda_{\text{refuse}} L_{\text{refuse}}$ |
+| 权重 | $\lambda_{\text{reg}}=200$，$\lambda_{\text{refuse}}=1.0$；CIR-wrong/null 关闭 |
+| hold 掩码 | `make_bool_mask(8, 8, -1, -1, 2)`（手臂/头部 delta，夹爪绝对） |
+| 步数 | 6000，CosineDecay 1e-3 → 1e-4，warmup 100 |
+| batch | 32（aux 子批次 8），单卡，`ema_decay=None` |
+| 存盘 | 每 1000 步，保留 2000 的倍数 |
+
+> **为什么 trust-region 权重从 5 提到 200？**
+> `loss_refuse` 在初始化时约 1.5，而 `loss_c` 只有 0.01，梯度大两个量级；沿用 5 会让 DIM 通过全局偏置降低 refuse loss，从而带偏正确指令。200 让「正确指令贴近 gate=0 基线」的约束与 refuse 梯度同量级。烟测 30 步：`loss_refuse` 1.56 → 1.43，`loss_reg` 保持 ~2e-5，`loss_c` 0.006–0.010。
+
+#### 为什么是 6000 步（而不是 3000）
+
+- Phase 1 的 3000 步是 DIM-only 在**已有两任务数据**上收敛 CIR：日志里 `lang_gate` 在 1000–1500 步已经稳定（-0.0208 → -0.0215 → -0.0234），`loss_c` 0.007 也走平，所以 3000 步足够；
+- 3000 不是硬件上限（2.4 s/step，3000 步约 2 小时）；
+- refusal 是新行为：要从「看到场景就抓」切换到「看到错误指令就保持不动」，需要 DIM 学会**按场景+指令组合**输出 hold 调制，且不能破坏正确指令。6000 步留出更长收敛时间，并每 1000 步存盘便于离线挑 checkpoint。
+
+#### 运行
+
+```bash
+# 方式一：批处理（会排在交互式作业后面，可能等很久）
+sbatch jobs/train_llbot_cf_refuse_1gpu.slurm
+
+# 方式二：在交互式分配（例如 job 7354）里跑
+tmux new-session -d -s cf_refuse \
+  "bash /public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/jobs/run_cf_refuse.sh"
+```
+
+产物：`checkpoints/pi05_llbot_cf/llbot_cf_refuse_bag_multi/{1000,2000,...,5999}`。
+
+#### 离线 Go/No-Go
+
+用真实 batch 对比 `pi05_llbot_cf`（trust-region）与 `pi05_llbot_cf_refuse`：
+
+- 正确指令：`d_c_vs_base` 仍需保持 < 0.5%（理想 < 0.2%）；
+- 错误指令：`d(action_wrong, hold)` 应明显下降（目标 < 0.1–0.2），`d(action_wrong, action_correct)` 应显著上升；
+- 训练日志：`loss_refuse` 应持续下降（例如 < 0.05），`loss_c` 保持 ~0.008。
+
+满足后再上真机：**单场景（杯+盘）+ 笔指令 → 机器人应保持不动**；换回杯指令 → 正常抓取。这样不需要把两个任务的物体都放上桌。

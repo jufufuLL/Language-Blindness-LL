@@ -128,11 +128,10 @@ def sensitivity_report(label: str, actions_by_prompt: dict[str, list[np.ndarray]
         for k in range(seeds):
             centroids = {}
             for other in prompts:
-                vals = [
-                    actions_by_prompt[other][m]
-                    for m in range(seeds)
-                    if not (other == prompt and m == k)
-                ]
+                # Exclude the test noise seed from *every* prompt's centroid:
+                # the same noise seed is shared across prompts, so keeping it
+                # in another prompt's centroid leaks the test sample itself.
+                vals = [actions_by_prompt[other][m] for m in range(seeds) if m != k]
                 centroids[other] = np.mean(np.stack(vals), axis=0)
             dists = {
                 other: np.linalg.norm(actions_by_prompt[prompt][k] - centroids[other])

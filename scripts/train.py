@@ -138,6 +138,52 @@ def _take_batch(tree, n):
     return jax.tree.map(lambda x: x[:n] if hasattr(x, "shape") else x, tree)
 
 
+def _hold_action_constants(config: _config.TrainConfig) -> dict[str, jnp.ndarray]:
+    """Precompute constants for synthesising the refusal (hold) target.
+
+    Hold means: zero delta for delta dims (arms/head), and the current gripper
+    state for absolute dims (grippers).  Both are converted to the model's
+    normalized action space using the data config's norm stats.
+    """
+    data_config = config.data.create(config.assets_dirs, config.model)
+    stats = data_config.norm_stats
+    if stats is None:
+        raise ValueError("refusal loss requires norm stats")
+    a_mean = np.asarray(stats["actions"].mean, dtype=np.float32)
+    a_std = np.asarray(stats["actions"].std, dtype=np.float32)
+    s_mean = np.asarray(stats["state"].mean, dtype=np.float32)
+    s_std = np.asarray(stats["state"].std, dtype=np.float32)
+
+    mask = np.asarray(config.counterfactual.refuse_delta_mask, dtype=bool)
+    if mask.size == 0:
+        mask = np.ones_like(a_mean, dtype=bool)
+    if mask.shape[0] != a_mean.shape[0]:
+        raise ValueError(f"refuse_delta_mask length {mask.shape[0]} != action dims {a_mean.shape[0]}")
+
+    abs_idx = np.where(~mask)[0]
+    base = np.where(mask, -a_mean / a_std, 0.0).astype(np.float32)
+    return {
+        "base": jnp.asarray(base),
+        "abs_idx": jnp.asarray(abs_idx, dtype=jnp.int32),
+        "grip_scale": jnp.asarray(s_std[abs_idx] / a_std[abs_idx], dtype=jnp.float32),
+        "grip_bias": jnp.asarray((s_mean[abs_idx] - a_mean[abs_idx]) / a_std[abs_idx], dtype=jnp.float32),
+    }
+
+
+def _make_hold_actions(state: at.Array, hold_consts: dict[str, jnp.ndarray], horizon: int, action_dim: int):
+    """Build the normalized hold action chunk for every sample in ``state``."""
+    base = hold_consts["base"]
+    abs_idx = hold_consts["abs_idx"]
+    batch = state.shape[0]
+    hold = jnp.broadcast_to(base[None, :], (batch, base.shape[0]))
+    if abs_idx.shape[0] > 0:
+        grip = state[:, abs_idx] * hold_consts["grip_scale"] + hold_consts["grip_bias"]
+        hold = hold.at[:, abs_idx].set(grip)
+    if action_dim > hold.shape[-1]:
+        hold = jnp.pad(hold, ((0, 0), (0, action_dim - hold.shape[-1])))
+    return jnp.broadcast_to(hold[:, None, :], (batch, horizon, action_dim))
+
+
 @at.typecheck
 def train_step(
     config: _config.TrainConfig,
@@ -155,6 +201,7 @@ def train_step(
     # prompt dropout below must not affect it.
     reg_obs = observation
     reg_actions = actions
+    hold_consts = _hold_action_constants(config) if cf.enabled and cf.lambda_refuse > 0.0 else None
 
     # Prompt dropout: replace the instruction with the null prompt on a random
     # subset so the same checkpoint can be used with classifier-free guidance.
@@ -212,15 +259,27 @@ def train_step(
 
         # Counterfactual ranking: the correct instruction must fit the
         # demonstrated action better than another task's instruction.
-        if cf.lambda_wrong > 0.0 and observation.tokenized_prompt_neg is not None:
+        wrong_obs = None
+        if (cf.lambda_wrong > 0.0 or cf.lambda_refuse > 0.0) and observation.tokenized_prompt_neg is not None:
             wrong_obs = aux_obs.replace(
                 tokenized_prompt=aux_obs.tokenized_prompt_neg,
                 tokenized_prompt_mask=aux_obs.tokenized_prompt_neg_mask,
                 task_token_len=aux_obs.task_token_len_neg,
             )
+        if cf.lambda_wrong > 0.0 and wrong_obs is not None:
             loss_w = jnp.mean(model.compute_loss(rng, wrong_obs, aux_actions, train=True))
             aux["loss_w"] = loss_w
             total = total + cf.lambda_wrong * jax.nn.relu(cf.margin_wrong - (loss_w - loss_ref))
+
+        # Refusal / abstain supervision: on the wrong prompt the policy must
+        # hold its current pose instead of executing the visually salient task.
+        if cf.lambda_refuse > 0.0 and wrong_obs is not None:
+            hold_actions = _make_hold_actions(
+                aux_obs.state, hold_consts, aux_actions.shape[-2], aux_actions.shape[-1]
+            )
+            loss_refuse = jnp.mean(model.compute_loss(rng, wrong_obs, hold_actions.astype(aux_actions.dtype), train=True))
+            aux["loss_refuse"] = loss_refuse
+            total = total + cf.lambda_refuse * loss_refuse
 
         # Unconditional ranking: removing the task must hurt the fit.  This is
         # the training-time counterpart of the CFG inference knob.

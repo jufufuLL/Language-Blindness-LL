@@ -575,6 +575,16 @@ class CounterfactualConfig:
     # baseline (DIM gate = 0).  This prevents CIR from improving the relative
     # gap by degrading the correct behavior.
     lambda_reg: float = 0.0
+    # Refusal / abstain supervision: on the *wrong* prompt (another task's
+    # instruction) the policy should hold its current pose instead of
+    # executing the visually salient task.  The hold target is synthesised
+    # from the current state: zero delta for delta dims, current state for
+    # absolute dims (grippers).
+    lambda_refuse: float = 0.0
+    # Boolean mask over the (unpadded) action dims: True = delta, False =
+    # absolute.  Empty means "all dims are delta".  LLbot uses
+    # ``make_bool_mask(8, 8, -1, -1, 2)``.
+    refuse_delta_mask: tuple[bool, ...] = ()
     margin_wrong: float = 0.02
     margin_null: float = 0.01
     prompt_dropout: float = 0.1
@@ -1077,6 +1087,66 @@ _CONFIGS = [
         save_interval=500,
         keep_period=1_000,
         # 冻结除 DIM 之外的全部参数（含 LoRA），先单独验证“直接语言通道”假设。
+        freeze_filter=nnx.Not(nnx_utils.PathRegex(".*lang_cond.*")),
+        ema_decay=None,
+    ),
+    # Phase-2 拒绝/弃权（refusal）训练：在 trust-region DIM checkpoint 之上，
+    # 对“错误指令 + 当前场景”合成 hold 目标（delta=0、夹爪保持当前开合），
+    # 让模型在看到不属于当前场景的指令时保持不动，而不是执行视觉上显著的错误任务。
+    # 仍然只训练 DIM（主干与 LoRA 冻结），trust-region 继续钉住正确指令行为。
+    TrainConfig(
+        name="pi05_llbot_cf_refuse",
+        model=pi0_config.Pi0Config(
+            pi05=True,
+            action_horizon=10,
+            paligemma_variant="gemma_2b_lora",
+            action_expert_variant="gemma_300m_lora",
+            lang_cond=anchoring.LangCondConfig(enabled=True, hidden_dim=256),
+        ),
+        data=LeRobotLLbotDataConfig(
+            repo_id="bag_multi",
+            multi_repo_ids=("bag1029_47", "bag1124"),
+            base_config=DataConfig(prompt_from_task=True),
+            assets=AssetsConfig(asset_id="bag_multi"),
+            negative_prompt_mapping={
+                "把白色盒子上的黑色笔插入到左边的黑色笔筒里": "把杯子放到盘子上",
+                "把杯子放到盘子上": "把白色盒子上的黑色笔插入到左边的黑色笔筒里",
+            },
+        ),
+        # 从 trust-region DIM checkpoint 续训；该 checkpoint 已包含 lang_cond 参数。
+        weight_loader=weight_loaders.CheckpointWeightLoader(
+            "/public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/checkpoints/"
+            "pi05_llbot_cf/llbot_cf_reg_bag_multi/2999/params"
+        ),
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=100,
+            peak_lr=1e-3,
+            decay_steps=6_000,
+            decay_lr=1e-4,
+        ),
+        counterfactual=CounterfactualConfig(
+            enabled=True,
+            # 错误指令的监督已由 refusal loss 直接给出（hold），不再需要
+            # CIR-wrong hinge；null hinge 暂时关闭以节省显存。
+            lambda_wrong=0.0,
+            lambda_null=0.0,
+            # refusal loss 的梯度比 CIR 大两个量级（loss_refuse≈1.5 vs loss_c≈0.01），
+            # 因此 trust-region 权重要相应放大，否则正确指令会被带偏。
+            lambda_reg=200.0,
+            lambda_refuse=1.0,
+            refuse_delta_mask=_transforms.make_bool_mask(8, 8, -1, -1, 2),
+            margin_wrong=0.002,
+            margin_null=0.001,
+            prompt_dropout=0.1,
+            aux_batch_size=8,
+        ),
+        num_train_steps=6_000,
+        batch_size=32,
+        fsdp_devices=1,
+        num_workers=4,
+        log_interval=50,
+        save_interval=1_000,
+        keep_period=2_000,
         freeze_filter=nnx.Not(nnx_utils.PathRegex(".*lang_cond.*")),
         ema_decay=None,
     ),
