@@ -733,7 +733,7 @@ tmux new-session -d -s cf_refuse \
   "bash /public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/jobs/run_cf_refuse.sh"
 ```
 
-产物：`checkpoints/pi05_llbot_cf/llbot_cf_refuse_bag_multi/{1000,2000,...,5999}`。
+产物：`checkpoints/pi05_llbot_cf_refuse/llbot_cf_refuse_bag_multi/{2000,4000,5999}`（1000/3000/5000 被 keep_period=2000 清理）。
 
 #### 离线 Go/No-Go
 
@@ -744,3 +744,49 @@ tmux new-session -d -s cf_refuse \
 - 训练日志：`loss_refuse` 应持续下降（例如 < 0.05），`loss_c` 保持 ~0.008。
 
 满足后再上真机：**单场景（杯+盘）+ 笔指令 → 机器人应保持不动**；换回杯指令 → 正常抓取。这样不需要把两个任务的物体都放上桌。
+
+#### 2026-12-18 验收结果（6000 步完成）
+
+训练日志：`loss_refuse` 1.562 → 0.042（step 5950），`loss_c` 0.007–0.009，`loss_reg` 0.0001，`lang_gate` -0.0234 → -0.5302。
+
+真实 batch（16 帧，7 帧笔场景 + 9 帧杯场景，同 RNG）：
+
+| 模型 | `d_c_vs_base` | `d_w_hold` | `d_w_c` | `Lrefuse` |
+|---|---|---|---|---|
+| 9999 基线 | — | 0.759 | 0.011 | — |
+| trust-region 2999 | 0.0029 | 0.757 | 0.031 | 1.534 |
+| refuse 2000 | 0.0057 | 0.236 | 0.637 | 0.177 |
+| refuse 4000 | 0.0040 | 0.088 | 0.751 | 0.082 |
+| **refuse 5999** | **0.0032** | **0.077** | **0.752** | **0.076** |
+
+分场景（refuse 5999）：
+
+| 场景 | n | `d_c_vs_base` | `d_w_hold` | `d_w_c` |
+|---|---|---|---|---|
+| 笔+筒 | 7 | 0.0025 | 0.062 | 0.798 |
+| 杯+盘 | 9 | 0.0037 | 0.088 | 0.715 |
+
+结论：
+
+- **正确指令几乎不变**：`d_c_vs_base=0.32%`，与 trust-region 2999（0.29%）同一量级，远低于 0.5% 阈值；
+- **错误指令强烈转向 hold**：`d_w_hold` 从 0.757 降到 **0.077**，`d_w_c` 从 0.031 升到 **0.752**；
+- 两个场景都生效（笔场景 `d_w_hold=0.062`，杯场景 `0.088`）；
+- 选 **5999** 作为真机部署 checkpoint（比 4000 的 hold 更准、正确漂移更小）。
+
+真机验证命令：
+
+```bash
+.venv/bin/python scripts/serve_policy.py --port 5927 \
+    policy:checkpoint \
+    --policy.config=pi05_llbot_cf_refuse \
+    --policy.dir=checkpoints/pi05_llbot_cf_refuse/llbot_cf_refuse_bag_multi/5999
+```
+
+测试协议：
+
+1. 杯+盘场景 + 笔→筒指令 → 机器人应保持不动（refusal）；
+2. 同一场景 + 杯→盘指令 → 正常抓取；
+3. 笔+筒场景 + 杯→盘指令 → 保持不动；
+4. 同一场景 + 笔→筒指令 → 正常抓取。
+
+注意：当前 refusal 只覆盖训练里出现过的两条指令（互为负样本）。如果输入改写后的新指令，可能不会触发拒绝，需要后续加改写模板数据。

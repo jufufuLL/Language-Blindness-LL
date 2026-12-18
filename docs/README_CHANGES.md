@@ -487,41 +487,14 @@ tmux kill-session -t cf_phase1
 5. Phase 1 是 **DIM-only**：LoRA 和主干都冻结。如果离线指标不够，下一步再做 **LoRA + DIM 的参数分组学习率**（DIM 高 LR、LoRA 低 LR），不要直接全量解冻。
 6. 真机评测必须用**混合场景交换可执行指令**；单场景 + 不可满足指令测的是 abstain，不是 instruction following。
 
----
+### 10.5 训练与验收结果（2026-12-18）
 
-## 10. Phase 2a：合成拒绝监督（refusal，新增）
-
-> 真机反馈：单任务抓取已接近 9999，但混合场景精度差、桌子占满；更希望机器人在指令不属于当前场景时**拒绝行动**。
-
-### 10.1 改动地图
-
-| 文件 | 类型 | 改了什么 | 目的 |
-|---|---|---|---|
-| [src/openpi/training/config.py](../src/openpi/training/config.py) | 修改 | `CounterfactualConfig` 新增 `lambda_refuse`、`refuse_delta_mask`；新增 `pi05_llbot_cf_refuse` 配置 | 拒绝监督开关与训练配置 |
-| [scripts/train.py](../scripts/train.py) | 修改 | 新增 `_hold_action_constants`、`_make_hold_actions`；`loss_fn` 新增 `loss_refuse` | 合成 hold 目标并加入 flow-matching loss |
-| [jobs/train_llbot_cf_refuse_1gpu.slurm](../jobs/train_llbot_cf_refuse_1gpu.slurm) | 新增 | refusal 训练作业 | 批处理提交 |
-| [jobs/run_cf_refuse.sh](../jobs/run_cf_refuse.sh) | 新增 | 在交互式分配里启动训练 | 避免重新排队 |
-
-### 10.2 合成 hold 目标
-
-- 手臂/头部（`make_bool_mask(8, 8, -1, -1, 2)` 中 True 的维度）是 delta 动作，hold = 0；
-- 夹爪（dims 16,17，False）是绝对动作，hold = 当前 `state`；
-- 用 `assets/pi05_llbot_cf_refuse/bag_multi/norm_stats.json` 的 state/action 均值方差把 hold 转到归一化动作空间；
-- 在 `train_step` 里对 `aux_obs`（子批次）用 `tokenized_prompt_neg`（另一条任务指令）+ hold 目标计算 `loss_refuse`。
-
-### 10.3 配置 `pi05_llbot_cf_refuse`
-
-- 初始化：`checkpoints/pi05_llbot_cf/llbot_cf_reg_bag_multi/2999/params`；
-- 可训练参数：仍只有 `lang_cond/*`；
-- 损失：`L_c + 200 * L_reg + 1.0 * L_refuse`（`lambda_wrong=lambda_null=0`）；
-- 步数：6000，CosineDecay 1e-3 → 1e-4，warmup 100；
-- batch 32，aux 8，单卡，`ema_decay=None`；
-- 存盘每 1000 步，保留 2000 的倍数。
-
-### 10.4 烟测记录（真实数据 batch）
-
-- 配置加载：`pi05_llbot_cf_refuse` 注册成功，weight_loader 指向 reg 2999，norm stats 存在；
-- hold 目标形状 `(32, 10, 32)`，均值 -0.185、std 0.689；
-- step 0：`loss_c=0.0101`、`loss_ref=0.0061`、`loss_refuse=1.562`、`loss_reg=5.6e-5`、`lang_gate=-0.0234`；
-- 30 步（lambda_reg=200）：`loss_refuse` 1.562 → 1.43，`loss_c` 0.006–0.010，`loss_reg` 保持 ~2e-5，`lang_gate` -0.0234 → -0.0200；
-- 结论：trust-region 权重 200 能压住正确指令，refuse loss 在 warmup 阶段缓慢下降，需跑满 6000 步观察。
+- 训练 6000 步完成，产物：`checkpoints/pi05_llbot_cf_refuse/llbot_cf_refuse_bag_multi/{2000,4000,5999}`；
+- 训练日志：`loss_refuse` 1.562 → 0.042，`loss_c` 0.007–0.009，`loss_reg` 0.0001，`lang_gate` -0.0234 → -0.5302；
+- 离线验收（真实 batch 16 帧，同 RNG）：
+  - 正确指令 `d_c_vs_base`：trust-region 2999 为 0.29%，refuse 5999 为 **0.32%**；
+  - 错误指令 `d_w_hold`：0.757 → **0.077**（5999）；
+  - 错误指令 `d_w_c`：0.031 → **0.752**（5999）；
+  - `Lrefuse`：1.534 → **0.076**（5999）；
+  - 分场景：笔场景 `d_w_hold=0.062`，杯场景 `d_w_hold=0.088`；
+- 结论：合成拒绝监督有效，推荐 `5999` 上真机测试。
