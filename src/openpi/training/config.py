@@ -119,12 +119,20 @@ class ModelTransformFactory(GroupFactory):
     # Optional mapping from a task string to a counterfactual task string.  Used
     # by the CIR auxiliary loss; the null prompt is attached in the same step.
     negative_prompt_mapping: dict[str, str] | None = None
+    # Optional paraphrase lists keyed by canonical task string.  When set, the
+    # prompt and counterfactual prompt are randomly rewritten during training
+    # (held-out evaluation paraphrases must not be included here).
+    paraphrases: dict[str, list[str]] | None = None
     # Attach only a null prompt (classifier-free guidance without a counterfactual).
     add_null_prompt: bool = False
 
     def __call__(self, model_config: _model.BaseModelConfig) -> _transforms.Group:
         prompt_transforms: list[_transforms.DataTransformFn] = []
-        if self.negative_prompt_mapping:
+        if self.negative_prompt_mapping and self.paraphrases:
+            prompt_transforms.append(
+                _transforms.ParaphrasePrompt(self.negative_prompt_mapping, self.paraphrases)
+            )
+        elif self.negative_prompt_mapping:
             prompt_transforms.append(_transforms.NegativePrompt(self.negative_prompt_mapping))
         elif self.add_null_prompt:
             prompt_transforms.append(_transforms.NullPrompt())
@@ -312,6 +320,9 @@ class LeRobotLLbotDataConfig(DataConfigFactory):
     default_prompt: str | None = None
     # Task string -> counterfactual task string.  Enables CIR + CFG training.
     negative_prompt_mapping: tyro.conf.Suppress[dict[str, str] | None] = None
+    # Optional paraphrase lists keyed by canonical task string.  When set, the
+    # prompt and counterfactual prompt are randomly rewritten during training.
+    paraphrases: tyro.conf.Suppress[dict[str, list[str]] | None] = None
     # Attach a null prompt even when no counterfactual mapping is provided.
     add_null_prompt: bool = False
 
@@ -357,6 +368,7 @@ class LeRobotLLbotDataConfig(DataConfigFactory):
         model_transforms = ModelTransformFactory(
             default_prompt=self.default_prompt,
             negative_prompt_mapping=self.negative_prompt_mapping,
+            paraphrases=self.paraphrases,
             add_null_prompt=self.add_null_prompt,
         )(model_config)
 
@@ -1150,6 +1162,77 @@ _CONFIGS = [
         freeze_filter=nnx.Not(nnx_utils.PathRegex(".*lang_cond.*")),
         ema_decay=None,
     ),
+    # Phase-2b 改写鲁棒性训练：在 refusal 5999 之上加入训练期改写（paraphrase）增强。
+    # 正 prompt 和 negative prompt 都从对应任务的训练改写下采样，held-out 改写只用于评测。
+    # 原始指令在列表中重复两次，降低对原始精确句子的退化风险。
+    TrainConfig(
+        name="pi05_llbot_cf_refuse_para",
+        model=pi0_config.Pi0Config(
+            pi05=True,
+            action_horizon=10,
+            paligemma_variant="gemma_2b_lora",
+            action_expert_variant="gemma_300m_lora",
+            lang_cond=anchoring.LangCondConfig(enabled=True, hidden_dim=256),
+        ),
+        data=LeRobotLLbotDataConfig(
+            repo_id="bag_multi",
+            multi_repo_ids=("bag1029_47", "bag1124"),
+            base_config=DataConfig(prompt_from_task=True),
+            assets=AssetsConfig(asset_id="bag_multi"),
+            negative_prompt_mapping={
+                "把白色盒子上的黑色笔插入到左边的黑色笔筒里": "把杯子放到盘子上",
+                "把杯子放到盘子上": "把白色盒子上的黑色笔插入到左边的黑色笔筒里",
+            },
+            paraphrases={
+                "把白色盒子上的黑色笔插入到左边的黑色笔筒里": [
+                    "把白色盒子上的黑色笔插入到左边的黑色笔筒里",
+                    "把白色盒子上的黑色笔插入到左边的黑色笔筒里",
+                    "把白色盒子上的黑笔放进左边的黑色笔筒",
+                    "将白色盒子上的黑色笔插入到左侧的黑色笔筒里",
+                    "把白色盒子上的黑色笔插进左边的黑色笔筒",
+                ],
+                "把杯子放到盘子上": [
+                    "把杯子放到盘子上",
+                    "把杯子放到盘子上",
+                    "把杯子拿到盘子上",
+                    "把杯子放到盘子里",
+                    "将杯子放到盘子上",
+                ],
+            },
+        ),
+        # 从 refusal 5999 续训，保留已学到的拒绝行为。
+        weight_loader=weight_loaders.CheckpointWeightLoader(
+            "/public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/checkpoints/"
+            "pi05_llbot_cf_refuse/llbot_cf_refuse_bag_multi/5999/params"
+        ),
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=100,
+            peak_lr=1e-3,
+            decay_steps=4_000,
+            decay_lr=1e-4,
+        ),
+        counterfactual=CounterfactualConfig(
+            enabled=True,
+            lambda_wrong=0.0,
+            lambda_null=0.0,
+            lambda_reg=200.0,
+            lambda_refuse=1.0,
+            refuse_delta_mask=_transforms.make_bool_mask(8, 8, -1, -1, 2),
+            margin_wrong=0.002,
+            margin_null=0.001,
+            prompt_dropout=0.1,
+            aux_batch_size=8,
+        ),
+        num_train_steps=4_000,
+        batch_size=32,
+        fsdp_devices=1,
+        num_workers=4,
+        log_interval=50,
+        save_interval=1_000,
+        keep_period=2_000,
+        freeze_filter=nnx.Not(nnx_utils.PathRegex(".*lang_cond.*")),
+        ema_decay=None,
+    ),
     #
     # Language-blindness / instruction-anchor configs.
     #
@@ -1196,6 +1279,52 @@ _CONFIGS = [
         keep_period=1_000,
         ema_decay=None,
         # 冻结除 anchor 之外的所有参数（含 LoRA）。
+        freeze_filter=pi0_config.Pi0Config(
+            pi05=True,
+            action_horizon=10,
+            paligemma_variant="gemma_2b_lora",
+            action_expert_variant="gemma_300m_lora",
+            anchor=anchoring.AnchorConfig(enabled=True, rank=8, use_bias=True),
+        ).get_freeze_filter(),
+    ),
+    # 多任务 Anchor 公平对照：从多任务 LoRA 9999 初始化，数据与 9999 相同
+    # （bag1029_47 + bag1124），只训练约 3.4 万参数的 instruction_anchor。
+    # 现有 pi05_llbot_anchor 是单任务 bag1124，不能和 9999 直接比较。
+    TrainConfig(
+        name="pi05_llbot_anchor_multi",
+        model=pi0_config.Pi0Config(
+            pi05=True,
+            action_horizon=10,
+            paligemma_variant="gemma_2b_lora",
+            action_expert_variant="gemma_300m_lora",
+            anchor=anchoring.AnchorConfig(enabled=True, rank=8, use_bias=True),
+        ),
+        data=LeRobotLLbotDataConfig(
+            repo_id="bag_multi",
+            multi_repo_ids=("bag1029_47", "bag1124"),
+            base_config=DataConfig(prompt_from_task=True),
+            assets=AssetsConfig(asset_id="bag_multi"),
+        ),
+        weight_loader=weight_loaders.CheckpointWeightLoader(
+            "/public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/checkpoints/"
+            "pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999/params",
+            missing_regex=".*(lora|instruction_anchor).*",
+        ),
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=100,
+            peak_lr=1e-3,
+            decay_steps=3_000,
+            decay_lr=1e-4,
+        ),
+        optimizer=_optimizer.AdamW(clip_gradient_norm=1.0),
+        num_train_steps=3_000,
+        batch_size=16,
+        fsdp_devices=1,
+        num_workers=4,
+        log_interval=50,
+        save_interval=500,
+        keep_period=1_000,
+        ema_decay=None,
         freeze_filter=pi0_config.Pi0Config(
             pi05=True,
             action_horizon=10,

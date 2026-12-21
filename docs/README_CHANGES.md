@@ -498,3 +498,10 @@ tmux kill-session -t cf_phase1
   - `Lrefuse`：1.534 → **0.076**（5999）；
   - 分场景：笔场景 `d_w_hold=0.062`，杯场景 `d_w_hold=0.088`；
 - 结论：合成拒绝监督有效，推荐 `5999` 上真机测试。
+
+### 10.8 论文实验补齐（2026-12-21 新增）
+
+- [src/openpi/training/config.py](../src/openpi/training/config.py)：新增 `pi05_llbot_anchor_multi` 多任务 Anchor 公平对照（从 9999 初始化，数据 `bag1029_47 + bag1124`，只训 `instruction_anchor`，3000 步）。
+- 新增作业脚本：[jobs/train_llbot_anchor_multi_1gpu.slurm](../jobs/train_llbot_anchor_multi_1gpu.slurm)、[jobs/run_anchor_multi.sh](../jobs/run_anchor_multi.sh)。
+- 新增 [scripts/eval_grounding_table.py](../scripts/eval_grounding_table.py)：对 A–G 模型在同一 batch 上输出统一离线表（`d_c_vs_base / d_w_hold / d_w_c / Lrefuse / loss_c` + 改写指标），支持 `:igar` 后缀启用 IGAR。
+- [docs/README_ANCHOR.md 第 10.11 节](README_ANCHOR.md)：真机主表协议（A–G 组、n=20/条件、SR/AR/FER/LGS 定义、失败分类、Wilson CI + McNemar/Fisher 检验、结果表模板）。

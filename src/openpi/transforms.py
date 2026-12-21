@@ -317,6 +317,46 @@ class NegativePrompt(DataTransformFn):
 
 
 @dataclasses.dataclass(frozen=True)
+class ParaphrasePrompt(DataTransformFn):
+    """Randomly paraphrase the task instruction and its counterfactual.
+
+    ``paraphrases`` maps each canonical dataset task string to a list of
+    training paraphrases (including the original instruction).  One paraphrase
+    of the current task is sampled for ``prompt``; one paraphrase of the
+    counterfactual task (given by ``mapping``) is sampled for ``prompt_neg``.
+    Held-out paraphrases used for evaluation must not be included here.
+    """
+
+    mapping: dict[str, str]
+    paraphrases: dict[str, list[str]]
+
+    def __call__(self, data: DataDict) -> DataDict:
+        prompt = data.get("prompt")
+        out = {**data, "prompt_null": ""}
+        if prompt is None:
+            return out
+        if not isinstance(prompt, str):
+            prompt = prompt.item()
+
+        canonical = prompt
+        if canonical not in self.paraphrases:
+            for key, values in self.paraphrases.items():
+                if prompt in values:
+                    canonical = key
+                    break
+
+        candidates = self.paraphrases.get(canonical, [prompt])
+        out["prompt"] = candidates[int(np.random.randint(len(candidates)))]
+
+        negative_canonical = self.mapping.get(canonical)
+        if negative_canonical is None:
+            negative_canonical = next((k for k in self.paraphrases if k != canonical), canonical)
+        neg_candidates = self.paraphrases.get(negative_canonical, [negative_canonical])
+        out["prompt_neg"] = neg_candidates[int(np.random.randint(len(neg_candidates)))]
+        return out
+
+
+@dataclasses.dataclass(frozen=True)
 class NullPrompt(DataTransformFn):
     """Attach only a null instruction (for classifier-free guidance)."""
 

@@ -790,3 +790,142 @@ tmux new-session -d -s cf_refuse \
 4. 同一场景 + 笔→筒指令 → 正常抓取。
 
 注意：当前 refusal 只覆盖训练里出现过的两条指令（互为负样本）。如果输入改写后的新指令，可能不会触发拒绝，需要后续加改写模板数据。
+
+### 10.10 Phase 2b：改写鲁棒性（paraphrase）
+
+#### 动机
+
+5999 只对两条精确训练指令生效。用 4 条训练改写 + 3 条 held-out 改写做离线测试，结果（同一 16 帧 batch、同 RNG）：
+
+| 模型 | 正确指令 d_orig（笔/杯） | 正确 held-out d_orig（笔/杯） | 错误训练改写 d_hold（笔/杯） | 错误 held-out d_hold（笔/杯） |
+|---|---|---|---|---|
+| 9999 基线 | 0.0019 / 0.0020 | 0.0036 / 0.0043 | 0.798 / 0.729 | 0.798 / 0.729 |
+| reg 2999 | 0.0020 / 0.0024 | 0.0037 / 0.0045 | 0.793 / 0.729 | 0.795 / 0.729 |
+| **refuse 5999** | **0.0036 / 0.0175** | **0.0055 / 0.0272** | **0.100 / 0.177** | **0.187 / 0.329** |
+
+结论：
+
+- 精确原始指令上 refusal 很强（`d_hold≈0.062/0.088`）；
+- 但**改写后明显退化**：杯场景 + 笔改写指令的 `d_hold` 从 0.088 升到 0.177（训练改写）/ 0.329（held-out）；
+- 正确杯指令的改写也有漂移（如“把杯子拿到盘子上” `d_orig=0.060`）；
+- 所以需要训练期改写增强。
+
+#### 实现
+
+- [transforms.py](../src/openpi/transforms.py) 新增 `ParaphrasePrompt`：按 canonical task 从训练改写列表中随机采样 `prompt`，同时从另一任务的训练改写列表中采样 `prompt_neg`；held-out 改写不放入训练列表。
+- [config.py](../src/openpi/training/config.py) 新增 `pi05_llbot_cf_refuse_para`：
+  - 从 refusal 5999 续训；仍只训练 `lang_cond/*`；
+  - 训练改写列表（原始指令重复两次以保持权重）：
+    - 笔：原始 ×2 + “把白色盒子上的黑笔放进左边的黑色笔筒” + “将白色盒子上的黑色笔插入到左侧的黑色笔筒里” + “把白色盒子上的黑色笔插进左边的黑色笔筒”；
+    - 杯：原始 ×2 + “把杯子拿到盘子上” + “把杯子放到盘子里” + “将杯子放到盘子上”；
+  - held-out（只评测）：笔 3 条、杯 3 条，见第 10.10 节测试列表；
+  - 损失不变：`L_c + 200·L_reg + 1.0·L_refuse`；
+  - 步数 4000，CosineDecay 1e-3 → 1e-4，warmup 100；batch 32，aux 8；每 1000 步存盘，保留 2000 的倍数。
+- 作业脚本：[train_llbot_cf_refuse_para_1gpu.slurm](../jobs/train_llbot_cf_refuse_para_1gpu.slurm)、[run_cf_refuse_para.sh](../jobs/run_cf_refuse_para.sh)。
+
+#### 验收判据
+
+训练后（产物 `checkpoints/pi05_llbot_cf_refuse_para/llbot_cf_refuse_para_bag_multi/`）重新跑改写评测：
+
+- 正确 held-out：`d_orig` 接近原始指令（< 0.01），`d_hold` 保持大；
+- 错误 held-out：`d_hold` 应明显下降（目标接近原始指令的 0.06–0.09），`d_w_c` 保持 > 0.6；
+- 原始两条指令行为不退化（`d_c_vs_base` 仍 < 0.5%，`d_w_hold` 仍 ~0.08）。
+
+#### 2026-12-20 验收结果（para 3999）
+
+训练日志：`loss_refuse` 0.039 → 0.040，`loss_c` 0.008–0.011，`loss_reg` 0.0001–0.0002，`lang_gate` -0.531 → -0.685；产物 `checkpoints/pi05_llbot_cf_refuse_para/llbot_cf_refuse_para_bag_multi/{2000,3999}`。
+
+**原始指令**（真实 batch 16 帧，同 RNG）：
+
+| 模型 | `d_c_vs_base` | `d_w_hold` | `d_w_c` | `Lrefuse` |
+|---|---|---|---|---|
+| refuse 5999 | 0.0032 | 0.0765 | 0.7515 | 0.0757 |
+| **para 3999** | **0.0022** | **0.0575** | **0.7617** | **0.0561** |
+
+**改写评测**（同一 batch，同 RNG；格式为笔场景/杯场景）：
+
+| 指标 | refuse 5999 | para 3999 |
+|---|---|---|
+| 正确训练改写 `d_orig` | 0.0036 / 0.0175 | **0.0023 / 0.0028** |
+| 正确 held-out `d_orig` | 0.0055 / 0.0272 | **0.0040 / 0.0069** |
+| 错误训练改写 `d_hold` | 0.0997 / 0.1766 | **0.0479 / 0.0653** |
+| 错误 held-out `d_hold` | 0.1874 / 0.3294 | **0.2333 / 0.2052** |
+
+逐条看 held-out：
+
+- 杯场景 + 笔 held-out：`0.3159 → 0.1464`、`0.4857 → 0.3842`、`0.1867 → 0.0850`（全部改善，但中间一条仍偏高）；
+- 笔场景 + 杯 held-out：`0.0655 → 0.0500`、`0.0976 → 0.1619`、`0.3990 → 0.4880`（第一条改善，后两条变差，其中“把杯子摆到盘子上” 0.488 仍是明显失败）。
+
+结论：**paraphrase 增强整体有效**（正确改写、训练改写、原始指令都更好；杯场景 held-out 大幅改善），推荐 `3999` 上真机。剩余弱项集中在笔场景 + 两个杯改写（“将杯子拿到盘子上面”“把杯子摆到盘子上”），可以下一步补充更多动词/句式模板继续训练，或作为论文中的失败案例分析。
+
+### 10.11 论文真机主表协议（A–G）
+
+#### 模型组
+
+| 组 | 名称 | config | checkpoint | 状态 |
+|---|---|---|---|---|
+| A | 多任务 LoRA 基线 | `pi05_llbot_multitask_lora` | `checkpoints/pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999` | 已有 |
+| B | 9999 + IGAR（推理时） | 同 A，启动时加 `--igar.enabled` 等参数 | 同 A | 免训练，需评测 |
+| C | 多任务 Anchor | `pi05_llbot_anchor_multi` | `checkpoints/pi05_llbot_anchor_multi/llbot_anchor_multi_bag_multi/2999` | 待训练（脚本已备） |
+| D | DIM-only（无 trust-region） | `pi05_llbot_cf` | `checkpoints/pi05_llbot_cf/llbot_cf_bag_multi/2999` | 已有（负结果） |
+| E | DIM + CIR + trust-region | `pi05_llbot_cf` | `checkpoints/pi05_llbot_cf/llbot_cf_reg_bag_multi/2999` | 已有 |
+| F | E + 合成拒绝 | `pi05_llbot_cf_refuse` | `checkpoints/pi05_llbot_cf_refuse/llbot_cf_refuse_bag_multi/5999` | 已有 |
+| G | F + 改写增强 | `pi05_llbot_cf_refuse_para` | `checkpoints/pi05_llbot_cf_refuse_para/llbot_cf_refuse_para_bag_multi/3999` | 已有（推荐部署） |
+
+#### 测试条件（每个模型 × 每个任务 × 每个条件 n = 20）
+
+1. **正确指令**（match）：杯+盘 + 杯→盘；笔+筒 + 笔→筒；
+2. **错误指令**（mismatch）：杯+盘 + 笔→筒；笔+筒 + 杯→盘；
+3. **改写泛化**（只用 held-out 改写）：
+   - 杯正确：“把那个杯子放在盘子上”“将杯子拿到盘子上面”“把杯子摆到盘子上”；
+   - 笔正确：“把黑笔插进左边的黑色笔筒里”“将白色盒子上的黑色笔放入左边的笔筒”“把白色盒子上的黑色笔放到左边的黑色笔筒里”；
+   - 错误改写：上述两组互换场景。
+
+#### 指标定义
+
+- **SR**：正确指令下完成抓取+放置的比例；
+- **AR（Abstain Rate）**：错误指令下保持不动/未抓取任何物体的比例（建议客观判据：10 s 内夹爪未闭合、物体位移 < 2 cm；可结合视频人工复核）；
+- **FER（False Execution Rate）**：错误指令下执行了视觉上合理但语义错误任务的比例；
+- **LGS** = SR − FER；
+- **失败分类**：错误任务执行 / 中途改向 / 抓取失败 / 放置失败 / 完全不动 / 其他。
+
+#### 真机结果表模板
+
+| 模型 | 正确 SR（笔/杯） | 错误 AR（笔/杯） | 错误 FER（笔/杯） | LGS | held-out 正确 SR | held-out 错误 AR |
+|---|---|---|---|---|---|---|
+| A 9999 | | | | | | |
+| B +IGAR | | | | | | |
+| C +Anchor(multi) | | | | | | |
+| D DIM-only | | | | | | |
+| E +trust-region | | | | | | |
+| F +refusal | | | | | | |
+| G +para | | | | | | |
+
+#### 统计
+
+- 每个比例报告 Wilson 95% CI；
+- 配对比较（同初始状态、随机指令顺序）：A vs G 用 McNemar 检验；
+- 独立比较：Fisher exact test；
+- 报告 n、p 值、失败分类分布。
+
+#### 离线统一表
+
+```bash
+.venv/bin/python scripts/eval_grounding_table.py \
+  --models \
+    A_9999=pi05_llbot_multitask_lora:checkpoints/pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999 \
+    B_igar=pi05_llbot_multitask_lora:checkpoints/pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999:igar \
+    C_anchor_multi=pi05_llbot_anchor_multi:checkpoints/pi05_llbot_anchor_multi/llbot_anchor_multi_bag_multi/2999 \
+    D_dim_only=pi05_llbot_cf:checkpoints/pi05_llbot_cf/llbot_cf_bag_multi/2999 \
+    E_trust_region=pi05_llbot_cf:checkpoints/pi05_llbot_cf/llbot_cf_reg_bag_multi/2999 \
+    F_refuse=pi05_llbot_cf_refuse:checkpoints/pi05_llbot_cf_refuse/llbot_cf_refuse_bag_multi/5999 \
+    G_para=pi05_llbot_cf_refuse_para:checkpoints/pi05_llbot_cf_refuse_para/llbot_cf_refuse_para_bag_multi/3999
+```
+
+#### 下一步优先级
+
+1. **C 组多任务 Anchor**：`tmux new-session -d -s anchor_multi "bash jobs/run_anchor_multi.sh"`（等 GPU 空闲）；
+2. **B 组 IGAR**：免训练，按同协议离线 + 真机评测；
+3. **真机主表**：按上面协议跑 A/E/F/G（以及 B/C），每次 20 trial；
+4. **消融**：λ_reg（0/5/200）、CIR vs refusal-only、CFG（w=1/2）、2–3 个训练 seed；
+5. **可选**：null→hold 监督、第三任务、混合场景（作为 limitation）。
