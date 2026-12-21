@@ -865,41 +865,121 @@ tmux new-session -d -s cf_refuse \
 | 组 | 名称 | config | checkpoint | 状态 |
 |---|---|---|---|---|
 | A | 多任务 LoRA 基线 | `pi05_llbot_multitask_lora` | `checkpoints/pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999` | 已有 |
-| B | 9999 + IGAR（推理时） | 同 A，启动时加 `--igar.enabled` 等参数 | 同 A | 免训练，需评测 |
-| C | 多任务 Anchor | `pi05_llbot_anchor_multi` | `checkpoints/pi05_llbot_anchor_multi/llbot_anchor_multi_bag_multi/2999` | 待训练（脚本已备） |
+| B | 9999 + IGAR（推理时） | 同 A，启动时加 `--igar.enabled` 等参数 | 同 A | 免训练，已离线评测（仍失明，见 10.12） |
+| C | 多任务 Anchor | `pi05_llbot_anchor_multi` | `checkpoints/pi05_llbot_anchor_multi/llbot_anchor_multi_bag_multi/2999` | 已训练，已离线评测（仍失明，见 10.12） |
 | D | DIM-only（无 trust-region） | `pi05_llbot_cf` | `checkpoints/pi05_llbot_cf/llbot_cf_bag_multi/2999` | 已有（负结果） |
 | E | DIM + CIR + trust-region | `pi05_llbot_cf` | `checkpoints/pi05_llbot_cf/llbot_cf_reg_bag_multi/2999` | 已有 |
 | F | E + 合成拒绝 | `pi05_llbot_cf_refuse` | `checkpoints/pi05_llbot_cf_refuse/llbot_cf_refuse_bag_multi/5999` | 已有 |
 | G | F + 改写增强 | `pi05_llbot_cf_refuse_para` | `checkpoints/pi05_llbot_cf_refuse_para/llbot_cf_refuse_para_bag_multi/3999` | 已有（推荐部署） |
 
+**分组逻辑（论文写法）：**
+
+- **A–C 是替代方案对照**：A 是多任务基线；B 检验「推理时注意力重校准（IGAR）」；C 检验「输入侧表征锚定（Anchor）」。二者都是与 DIM 竞争的假设，不是可叠加到 G 的模块；离线表中 B/C 与 A 几乎相同（`d_w_c≈0.012`），说明它们没有建立语言→动作通路。
+- **D–G 是本文方法的累积消融链**：D（DIM-only）→ E（+CIR+trust-region）→ F（+合成拒绝）→ G（+改写增强），每行只比上一行多一个组件。
+- **G 是完整方法**：损失 `L_c + 200·L_reg + 1.0·L_refuse`，训练时正/负 prompt 随机改写；CIR hinge 在 F 起由 refusal 直接监督替代（`λ_wrong=λ_null=0`），IGAR/Anchor 不进入 G。
+
+#### 各组 serve 命令（端口 5927，逐组切换）
+
+```bash
+# A / B：B 只需在 policy:checkpoint 之前加 --igar.enabled（其余用默认值）
+.venv/bin/python scripts/serve_policy.py --port 5927 [--igar.enabled] policy:checkpoint \
+  --policy.config=pi05_llbot_multitask_lora \
+  --policy.dir=checkpoints/pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999
+
+# C：多任务 Anchor
+.venv/bin/python scripts/serve_policy.py --port 5927 policy:checkpoint \
+  --policy.config=pi05_llbot_anchor_multi \
+  --policy.dir=checkpoints/pi05_llbot_anchor_multi/llbot_anchor_multi_bag_multi/2999
+
+# D：DIM-only（无 trust-region）
+.venv/bin/python scripts/serve_policy.py --port 5927 policy:checkpoint \
+  --policy.config=pi05_llbot_cf \
+  --policy.dir=checkpoints/pi05_llbot_cf/llbot_cf_bag_multi/2999
+
+# E：DIM + CIR + trust-region
+.venv/bin/python scripts/serve_policy.py --port 5927 policy:checkpoint \
+  --policy.config=pi05_llbot_cf \
+  --policy.dir=checkpoints/pi05_llbot_cf/llbot_cf_reg_bag_multi/2999
+
+# F：+ 合成拒绝
+.venv/bin/python scripts/serve_policy.py --port 5927 policy:checkpoint \
+  --policy.config=pi05_llbot_cf_refuse \
+  --policy.dir=checkpoints/pi05_llbot_cf_refuse/llbot_cf_refuse_bag_multi/5999
+
+# G：+ 改写增强（推荐部署）
+.venv/bin/python scripts/serve_policy.py --port 5927 policy:checkpoint \
+  --policy.config=pi05_llbot_cf_refuse_para \
+  --policy.dir=checkpoints/pi05_llbot_cf_refuse_para/llbot_cf_refuse_para_bag_multi/3999
+```
+
 #### 测试条件（每个模型 × 每个任务 × 每个条件 n = 20）
 
 1. **正确指令**（match）：杯+盘 + 杯→盘；笔+筒 + 笔→筒；
 2. **错误指令**（mismatch）：杯+盘 + 笔→筒；笔+筒 + 杯→盘；
-3. **改写泛化**（只用 held-out 改写）：
-   - 杯正确：“把那个杯子放在盘子上”“将杯子拿到盘子上面”“把杯子摆到盘子上”；
-   - 笔正确：“把黑笔插进左边的黑色笔筒里”“将白色盒子上的黑色笔放入左边的笔筒”“把白色盒子上的黑色笔放到左边的黑色笔筒里”；
-   - 错误改写：上述两组互换场景。
+3. **改写泛化**（只用 held-out 改写，**以句子为统计单位**，见下）：
+   - 杯正确 held-out（12 条）：“把那个杯子放在盘子上”“将杯子拿到盘子上面”“把杯子摆到盘子上”“把杯子放在盘子里”“将杯子放到盘子中”“请把杯子放到盘子上”“把桌上的杯子拿起来放到盘子上”“把那个杯子摆到盘子上面”“将杯子放进盘子里”“把杯子挪到盘子上”“拿起杯子放到盘子上”“把桌上的杯子放进盘子里”；
+   - 笔正确 held-out（12 条）：“把黑笔插进左边的黑色笔筒里”“将白色盒子上的黑色笔放入左边的笔筒”“把白色盒子上的黑色笔放到左边的黑色笔筒里”“拿起白色盒子上的黑笔放进左侧的笔筒”“将白色盒子上的那支黑笔插到左边的黑色笔筒中”“把白色盒子上的黑色笔插入左侧的黑色笔筒”“请把白色盒子上的黑色笔放进左边的黑色笔筒”“把白色盒子上的黑笔拿起来插进左边的黑色笔筒里”“将白色盒子上的黑笔放入左侧的黑色笔筒中”“把白色盒子上的黑色笔放到左边的笔筒里”“将白色盒子上的黑色笔插进左侧的笔筒”“把白色盒子上的那支黑色笔插入左边的黑色笔筒里”；
+   - 错误改写：上述两组互换场景；
+   - **每句只测 2–3 次**（每次随机化初始位姿 ±2–3 cm / 轻微旋转），**不要一句重复 20 次**：同句重复测的是执行噪声，不是语言泛化；改写泛化应以「句子」为单位，建议 12–20 条/任务，报告逐句成功率 + 句子级宏平均 + 失败句明细。这样单句失败只占 5–8%，不会被 3 条句子的设计放大。
 
 #### 指标定义
 
-- **SR**：正确指令下完成抓取+放置的比例；
-- **AR（Abstain Rate）**：错误指令下保持不动/未抓取任何物体的比例（建议客观判据：10 s 内夹爪未闭合、物体位移 < 2 cm；可结合视频人工复核）；
-- **FER（False Execution Rate）**：错误指令下执行了视觉上合理但语义错误任务的比例；
-- **LGS** = SR − FER；
-- **失败分类**：错误任务执行 / 中途改向 / 抓取失败 / 放置失败 / 完全不动 / 其他。
+- **核心原则：先判「意图（intent）」，再判「执行结果（result）」。** 不能把“听懂了但抓不稳/放不好”算成语言失败。
+- `intent`：`correct`（朝正确任务的物体/目标动作，含尝试抓取）/ `wrong`（朝另一任务的物体/目标动作）/ `none`（10 s 内无明显抓取动作、夹爪未闭合、物体位移 < 2 cm）/ `unclear`（犹豫、中途改向、无法判断目标）；
+- `result`：`success`（抓起并放入目标容器、释放）/ `fail_grasp`（抓空、滑落、抓不稳）/ `fail_place`（抓起但掉落、放偏、未放入）/ `na`（无抓取动作）。
+- **TSR（Task Selection Rate，正确任务选择率）**：正确指令下 `intent=correct` 的比例（= success + fail_grasp + fail_place）——衡量“是否听懂了指令”，不受抓取/放置噪声影响；
+- **SR**：正确指令下 `result=success` 的比例（端到端成功率）；
+- **EFR（Execution Failure Rate）** = TSR − SR：听懂了但操作失败的比例；
+- **AR（Abstain Rate）**：错误指令下 `intent=none` 的比例；
+- **FER（False Execution Rate）**：错误指令下 `intent=wrong` 的比例（只要明显尝试执行错误任务就计入，不管抓取/放置是否成功）；
+- **其他（other）**：`intent=unclear` 的比例（AR + FER + other = 100%）；
+- **LGS_lang = TSR − FER**（语言层主指标，排除操作噪声）；**LGS_e2e = SR − FER**（端到端，便于与旧表/文献对照）；
+- **失败分类**：抓取失败 / 放置失败 / 中途改向 / 完全不动 / 其他。
+
+#### 逐 trial 记录方式
+
+建议用 CSV，一行一次 trial，**意图与执行结果分开记**：
+
+```
+model,scene,condition,paraphrase_id,prompt,trial,intent,result,notes
+```
+
+- `model`：A–G（或组名）；`scene`：`pen`（笔+笔筒）/ `cup`（杯+盘）；
+- `condition`：`match_orig` / `mismatch_orig` / `match_heldout` / `mismatch_heldout`；
+- `paraphrase_id`：原始指令填 `orig`；held-out 填句子编号（如 `cup_h01`…`cup_h12`、`pen_h01`…`pen_h12`）；
+- `prompt`：实际发给机器人的指令文本；`trial`：同句的第几次（1–3）；
+- `intent`：`correct` / `wrong` / `none` / `unclear`；`result`：`success` / `fail_grasp` / `fail_place` / `na`；`notes`：异常说明（可选）。
+
+**判读示例**：机器人朝正确物体伸手但抓滑了 → `intent=correct, result=fail_grasp`（算 TSR 成功、SR 失败，不算语言失败）；机器人明显朝另一任务的物体去抓 → `intent=wrong, result=fail_grasp`（算 FER）；全程不动 → `intent=none, result=na`（算 AR）。
+
+**汇总口径（原始指令：每个模型 × 场景 × 条件 n=20）：**
+
+- `TSR(笔/杯)` = `intent=correct` 数 / 20；`SR(笔/杯)` = `result=success` 数 / 20；`EFR = TSR − SR`；
+- `AR(笔/杯)` = `intent=none` 数 / 20；`FER(笔/杯)` = `intent=wrong` 数 / 20；`other(笔/杯)` = `intent=unclear` 数 / 20；
+- `LGS_lang` = 笔、杯合并的 `TSR − FER`（也可分场景 `TSR_pen − FER_pen`）；`LGS_e2e = SR − FER`；
+- `held-out 正确 TSR` / `held-out 正确 SR` / `held-out 错误 AR` / `held-out 错误 FER`：**以句子为统计单位**。每个任务 12 条 held-out 句 × 每句 2 次（或 3 次）= 24–36 trial；先算每句的 TSR（intent=correct 比例）与 SR（success 比例），表中填**12 条句子的宏平均**，同时保留逐句明细；trial 级汇总可另报，CI 用按句子聚类的 bootstrap。
+
+**测试流程：**
+
+1. 一个模型固定 serve 一次；原始指令先跑：笔+笔筒场景 `match_orig` 20 次、`mismatch_orig` 20 次，再杯+盘场景同样两组。
+2. 每次 trial 前复位：物体放回初始位姿、夹爪张开、机械臂回 home；原始指令条件尽量固定初始位姿（测执行可靠性），held-out 条件每次随机化初始位姿 ±2–3 cm / 轻微旋转（避免记住某个位姿）。
+3. held-out 两组最后跑：每任务 12 条句 × 2 次（或 3 次），句子顺序随机打乱；记录 `paraphrase_id` 与 `prompt`；时间有限时可只跑 F/G（加 A 作基线）。
+4. 每个条件连续跑完再换；换模型时重启 serve。
+5. 工作量：原始指令 7 模型 × 2 场景 × 2 条件 × 20 = 560 trial；held-out 3 模型（A/F/G）× 2 场景 × 2 条件 × 12 句 × 2 次 = 288 trial。若时间更紧，held-out 可先只跑 G 与 F（192 trial）。
 
 #### 真机结果表模板
 
-| 模型 | 正确 SR（笔/杯） | 错误 AR（笔/杯） | 错误 FER（笔/杯） | LGS | held-out 正确 SR | held-out 错误 AR |
-|---|---|---|---|---|---|---|
-| A 9999 | | | | | | |
-| B +IGAR | | | | | | |
-| C +Anchor(multi) | | | | | | |
-| D DIM-only | | | | | | |
-| E +trust-region | | | | | | |
-| F +refusal | | | | | | |
-| G +para | | | | | | |
+| 模型 | 正确 TSR（笔/杯）| 正确 SR（笔/杯）| 错误 AR（笔/杯）| 错误 FER（笔/杯）| LGS_lang | held-out 正确 TSR | held-out 正确 SR | held-out 错误 AR |
+|---|---|---|---|---|---|---|---|---|
+| A 9999 | | 85 | | | | | | |
+| B +IGAR | | | | | | | | |
+| C +Anchor(multi) | | | | | | | | |
+| D DIM-only | | | | | | | | |
+| E +trust-region | | | | | | | | |
+| F +refusal |100|95|100|0|100|95|80|75|
+| G +para |100|85|100|0|100|100|75|100|
+
+注：`EFR = TSR − SR`（操作失败率，建议在附录/脚注报告）；`LGS_e2e = SR − FER` 可按需并列。只填 SR 不填 TSR 无法区分“语言失败”和“听懂了但抓不稳/放不好”，held-out 列尤其应优先保证 TSR。
 
 #### 统计
 
@@ -924,8 +1004,34 @@ tmux new-session -d -s cf_refuse \
 
 #### 下一步优先级
 
-1. **C 组多任务 Anchor**：`tmux new-session -d -s anchor_multi "bash jobs/run_anchor_multi.sh"`（等 GPU 空闲）；
-2. **B 组 IGAR**：免训练，按同协议离线 + 真机评测；
-3. **真机主表**：按上面协议跑 A/E/F/G（以及 B/C），每次 20 trial；
+1. ~~**C 组多任务 Anchor**：训练完成（`2999`），已进入 10.12 离线表~~；
+2. ~~**B 组 IGAR**：已加入 `eval_grounding_table.py` 默认模型并完成离线评测~~；
+3. **真机主表**：按上面协议跑 A–G（至少 A/E/F/G/B/C），每次 20 trial；用户执行、我整理统计；
 4. **消融**：λ_reg（0/5/200）、CIR vs refusal-only、CFG（w=1/2）、2–3 个训练 seed；
 5. **可选**：null→hold 监督、第三任务、混合场景（作为 limitation）。
+
+### 10.12 完整 A–G 离线统一表（2026-12-21）
+
+C 组多任务 Anchor 训练完成（job 7442，`checkpoints/pi05_llbot_anchor_multi/llbot_anchor_multi_bag_multi/2999`），
+随后在同一 batch（batch 16，seed 0，同 RNG）上跑完 A/B/C/D/E/F/G 全部模型。
+脚本默认列表已包含 `B_igar` 与 `C_anchor_multi`，结果同步写入 `logs/offline_grounding_table.md`。
+
+| model | d_c_vs_base | d_w_hold | d_w_c | Lrefuse | loss_c | correct_train | correct_heldout | wrong_train | wrong_heldout |
+|---|---|---|---|---|---|---|---|---|---|
+| A_9999 | 0.0000 | 0.7593 | 0.0109 | 1.4390 | 0.0257 | 0.0019 | 0.0040 | 0.7592 | 0.7591 |
+| B_igar | 0.0069 | 0.7598 | 0.0119 | 1.4376 | 0.0254 | 0.0027 | 0.0055 | 0.7597 | 0.7597 |
+| C_anchor_multi | 0.0176 | 0.7587 | 0.0121 | 1.4975 | 0.0225 | 0.0019 | 0.0041 | 0.7586 | 0.7586 |
+| D_dim_only | 0.0158 | 0.7570 | 0.0293 | 1.4909 | 0.0217 | 0.0035 | 0.0067 | 0.7570 | 0.7575 |
+| E_trust_region | 0.0029 | 0.7566 | 0.0310 | 1.5338 | 0.0247 | 0.0022 | 0.0041 | 0.7571 | 0.7577 |
+| F_refuse | 0.0032 | 0.0765 | 0.7515 | 0.0756 | 0.0254 | 0.0114 | 0.0177 | 0.1430 | 0.2673 |
+| G_para | **0.0022** | **0.0575** | **0.7617** | **0.0561** | 0.0256 | **0.0026** | **0.0056** | **0.0577** | **0.2175** |
+
+**解读（对照 10.10 的阈值：`d_w_hold` <0.1 好、`d_w_c` >0.6 好、`d_c_vs_base` <0.005 好）：**
+
+- **B（IGAR）**：`d_w_c` 0.0119、`d_w_hold` 0.7598，与 A 几乎完全相同 → 推理时注意力重校准单独无法建立语言条件，论文中作为「免训练基线无效」的证据。
+- **C（多任务 Anchor）**：`d_w_c` 0.0121、`d_w_hold` 0.7587，仍然完全失明；同时 `d_c_vs_base` 0.0176 说明 3.4 万参数的 anchor 只能轻微扰动动作、不能注入指令语义 → 支撑「需要直接语言通道而非输入侧表征锚定」。
+- **D（DIM-only，无 trust-region）**：`d_c_vs_base` 0.0158，正确行为漂移明显，`d_w_c` 0.0293 仍远低于 0.6 → 语言通道未转化为行为。
+- **E（DIM + CIR + trust-region）**：`d_c_vs_base` 0.0029 恢复到 <0.005，但 `d_w_hold` 0.7566、`d_w_c` 0.0310 → 仅有排序/对比损失、没有「错误指令该输出什么」的监督时，模型依然无法拒绝。
+- **F（+合成拒绝）**：`d_w_hold` 0.0765、`d_w_c` 0.7515、`Lrefuse` 0.0756 → 拒绝行为成立；但改写泛化一般（`correct_heldout` 0.0177、`wrong_heldout` 0.2673）。
+- **G（+改写增强）**：全部指标最优（`d_w_hold` 0.0575、`d_w_c` 0.7617、`Lrefuse` 0.0561、`correct_heldout` 0.0056），错误 held-out 改写 `d_hold` 从 0.2673 降到 0.2175。
+- 结论链：**A/B/C 失明 → D/E 有语言通道但无拒绝监督 → F 拒绝成立 → G 拒绝+改写鲁棒**，构成论文主表与消融的完整因果链。

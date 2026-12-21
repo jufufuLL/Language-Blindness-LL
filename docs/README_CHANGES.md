@@ -505,3 +505,5 @@ tmux kill-session -t cf_phase1
 - 新增作业脚本：[jobs/train_llbot_anchor_multi_1gpu.slurm](../jobs/train_llbot_anchor_multi_1gpu.slurm)、[jobs/run_anchor_multi.sh](../jobs/run_anchor_multi.sh)。
 - 新增 [scripts/eval_grounding_table.py](../scripts/eval_grounding_table.py)：对 A–G 模型在同一 batch 上输出统一离线表（`d_c_vs_base / d_w_hold / d_w_c / Lrefuse / loss_c` + 改写指标），支持 `:igar` 后缀启用 IGAR。
 - [docs/README_ANCHOR.md 第 10.11 节](README_ANCHOR.md)：真机主表协议（A–G 组、n=20/条件、SR/AR/FER/LGS 定义、失败分类、Wilson CI + McNemar/Fisher 检验、结果表模板）。
+- `scripts/eval_grounding_table.py` 默认模型列表加入 `B_igar`（`.../9999:igar`）。
+- 完成 C 组多任务 Anchor 训练（job 7442，`checkpoints/pi05_llbot_anchor_multi/llbot_anchor_multi_bag_multi/2999`）与 A–G 完整离线统一表（见 [README_ANCHOR.md 第 10.12 节](README_ANCHOR.md)）：B_igar（`d_w_c` 0.0119）与 C_anchor_multi（`d_w_c` 0.0121、`d_c_vs_base` 0.0176）均仍失明；F_refuse（`d_w_hold` 0.0765）与 G_para（`d_w_hold` 0.0575、`d_w_c` 0.7617）构成完整因果链。

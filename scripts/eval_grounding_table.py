@@ -64,6 +64,7 @@ CUP_HELDOUT = [
 
 DEFAULT_MODELS = [
     "A_9999=pi05_llbot_multitask_lora:checkpoints/pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999",
+    "B_igar=pi05_llbot_multitask_lora:checkpoints/pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999:igar",
     "D_dim_only=pi05_llbot_cf:checkpoints/pi05_llbot_cf/llbot_cf_bag_multi/2999",
     "E_trust_region=pi05_llbot_cf:checkpoints/pi05_llbot_cf/llbot_cf_reg_bag_multi/2999",
     "F_refuse=pi05_llbot_cf_refuse:checkpoints/pi05_llbot_cf_refuse/llbot_cf_refuse_bag_multi/5999",
