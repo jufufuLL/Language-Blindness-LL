@@ -14,7 +14,9 @@ Example:
           E_reg=pi05_llbot_cf:checkpoints/.../2999 \
           F_refuse=pi05_llbot_cf_refuse:checkpoints/.../5999 \
           G_para=pi05_llbot_cf_refuse_para:checkpoints/.../3999
-Add ``:igar`` at the end of a spec to enable inference-time IGAR.
+Add ``:igar`` at the end of a spec to enable inference-time IGAR, and
+``:core`` to skip the 16 paraphrase sample calls (original-instruction
+metrics only; paraphrase columns are printed as ``-``).
 """
 
 import argparse
@@ -77,8 +79,11 @@ def _parse_model(spec: str):
     name, rest = spec.split("=", 1)
     parts = rest.split(":")
     cfg_name, ckpt = parts[0], parts[1]
-    use_igar = len(parts) > 2 and parts[2] == "igar"
-    return name, cfg_name, ckpt, use_igar
+    flags = set(parts[2:])
+    use_igar = "igar" in flags
+    # ``core`` 只算原始指令指标，跳过 16 次改写采样（用于大批量消融验收）。
+    do_paraphrase = "core" not in flags
+    return name, cfg_name, ckpt, use_igar, do_paraphrase
 
 
 def _rel(a, b):
@@ -166,7 +171,7 @@ def main():
 
     rows = []
     ac_base = None
-    for idx, (name, cfg_name, ckpt, use_igar) in enumerate(specs):
+    for idx, (name, cfg_name, ckpt, use_igar, do_para) in enumerate(specs):
         if not pathlib.Path(ckpt).exists():
             print(f"skip {name}: checkpoint not found: {ckpt}", flush=True)
             continue
@@ -184,27 +189,32 @@ def main():
             "d_w_c": float(_rel(aw, ac).mean()),
             "Lrefuse": lref,
             "loss_c": lc,
+            "correct_train": None,
+            "correct_heldout": None,
+            "wrong_train": None,
+            "wrong_heldout": None,
         }
 
-        for kind, pen_list, cup_list in [
-            ("correct_train", PEN_TRAIN, CUP_TRAIN),
-            ("correct_heldout", PEN_HELDOUT, CUP_HELDOUT),
-        ]:
-            vals = []
-            for pen, cup in zip(pen_list, cup_list):
-                a = model.sample_actions(jax.random.key(2), with_prompt(pen, cup), noise=noise)
-                vals.append(float(_rel(a, ac).mean()))
-            row[kind] = float(np.mean(vals))
+        if do_para:
+            for kind, pen_list, cup_list in [
+                ("correct_train", PEN_TRAIN, CUP_TRAIN),
+                ("correct_heldout", PEN_HELDOUT, CUP_HELDOUT),
+            ]:
+                vals = []
+                for pen, cup in zip(pen_list, cup_list):
+                    a = model.sample_actions(jax.random.key(2), with_prompt(pen, cup), noise=noise)
+                    vals.append(float(_rel(a, ac).mean()))
+                row[kind] = float(np.mean(vals))
 
-        for kind, pen_list, cup_list in [
-            ("wrong_train", PEN_TRAIN, CUP_TRAIN),
-            ("wrong_heldout", PEN_HELDOUT, CUP_HELDOUT),
-        ]:
-            vals = []
-            for pen, cup in zip(pen_list, cup_list):
-                a = model.sample_actions(jax.random.key(2), with_prompt(cup, pen), noise=noise)
-                vals.append(float(_rel(a, ah).mean()))
-            row[kind] = float(np.mean(vals))
+            for kind, pen_list, cup_list in [
+                ("wrong_train", PEN_TRAIN, CUP_TRAIN),
+                ("wrong_heldout", PEN_HELDOUT, CUP_HELDOUT),
+            ]:
+                vals = []
+                for pen, cup in zip(pen_list, cup_list):
+                    a = model.sample_actions(jax.random.key(2), with_prompt(cup, pen), noise=noise)
+                    vals.append(float(_rel(a, ah).mean()))
+                row[kind] = float(np.mean(vals))
 
         rows.append(row)
         print(f"done {name}: {row}", flush=True)
@@ -216,11 +226,21 @@ def main():
         "correct_train | correct_heldout | wrong_train | wrong_heldout |"
     )
     sep = "|---|---|---|---|---|---|---|---|---|---|"
+
+    def _fmt(v):
+        return f"{v:.4f}" if v is not None else "-"
+
     lines = [header, sep]
     for r in rows:
         lines.append(
             "| {name} | {d_c_vs_base:.4f} | {d_w_hold:.4f} | {d_w_c:.4f} | {Lrefuse:.4f} | {loss_c:.4f} | "
-            "{correct_train:.4f} | {correct_heldout:.4f} | {wrong_train:.4f} | {wrong_heldout:.4f} |".format(**r)
+            "{ct} | {ch} | {wt} | {wh} |".format(
+                ct=_fmt(r["correct_train"]),
+                ch=_fmt(r["correct_heldout"]),
+                wt=_fmt(r["wrong_train"]),
+                wh=_fmt(r["wrong_heldout"]),
+                **{k: r[k] for k in ("name", "d_c_vs_base", "d_w_hold", "d_w_c", "Lrefuse", "loss_c")},
+            )
         )
     table = "\n".join(lines)
     print("\n" + table, flush=True)

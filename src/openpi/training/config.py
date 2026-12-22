@@ -701,6 +701,93 @@ class TrainConfig:
             raise ValueError("Cannot resume and overwrite at the same time.")
 
 
+# ---------------------------------------------------------------------------
+# LLbot Phase-2 refusal 配置工厂（消融 / 多 seed 共用）
+# ---------------------------------------------------------------------------
+_LLBOT_TASK_PEN = "把白色盒子上的黑色笔插入到左边的黑色笔筒里"
+_LLBOT_TASK_CUP = "把杯子放到盘子上"
+_LLBOT_NEG_MAPPING = {_LLBOT_TASK_PEN: _LLBOT_TASK_CUP, _LLBOT_TASK_CUP: _LLBOT_TASK_PEN}
+_LLBOT_PARAPHRASES = {
+    _LLBOT_TASK_PEN: [
+        _LLBOT_TASK_PEN,
+        _LLBOT_TASK_PEN,
+        "把白色盒子上的黑笔放进左边的黑色笔筒",
+        "将白色盒子上的黑色笔插入到左侧的黑色笔筒里",
+        "把白色盒子上的黑色笔插进左边的黑色笔筒",
+    ],
+    _LLBOT_TASK_CUP: [
+        _LLBOT_TASK_CUP,
+        _LLBOT_TASK_CUP,
+        "把杯子拿到盘子上",
+        "把杯子放到盘子里",
+        "将杯子放到盘子上",
+    ],
+}
+
+
+def _llbot_refuse_config(
+    name: str,
+    *,
+    weight_loader: weight_loaders.WeightLoader,
+    num_train_steps: int,
+    lambda_reg: float = 200.0,
+    seed: int = 42,
+    paraphrases: dict[str, list[str]] | None = None,
+) -> TrainConfig:
+    """构造与 pi05_llbot_cf_refuse / cf_refuse_para 同构的配置。
+
+    冻结主干与 LoRA，只训练 DIM（lang_cond）；损失为
+    L_c + lambda_reg * L_reg + 1.0 * L_refuse。
+    """
+    return TrainConfig(
+        name=name,
+        model=pi0_config.Pi0Config(
+            pi05=True,
+            action_horizon=10,
+            paligemma_variant="gemma_2b_lora",
+            action_expert_variant="gemma_300m_lora",
+            lang_cond=anchoring.LangCondConfig(enabled=True, hidden_dim=256),
+        ),
+        data=LeRobotLLbotDataConfig(
+            repo_id="bag_multi",
+            multi_repo_ids=("bag1029_47", "bag1124"),
+            base_config=DataConfig(prompt_from_task=True),
+            assets=AssetsConfig(asset_id="bag_multi"),
+            negative_prompt_mapping=dict(_LLBOT_NEG_MAPPING),
+            paraphrases=paraphrases,
+        ),
+        weight_loader=weight_loader,
+        lr_schedule=_optimizer.CosineDecaySchedule(
+            warmup_steps=100,
+            peak_lr=1e-3,
+            decay_steps=num_train_steps,
+            decay_lr=1e-4,
+        ),
+        counterfactual=CounterfactualConfig(
+            enabled=True,
+            lambda_wrong=0.0,
+            lambda_null=0.0,
+            lambda_reg=lambda_reg,
+            lambda_refuse=1.0,
+            refuse_delta_mask=_transforms.make_bool_mask(8, 8, -1, -1, 2),
+            margin_wrong=0.002,
+            margin_null=0.001,
+            prompt_dropout=0.1,
+            aux_batch_size=8,
+        ),
+        num_train_steps=num_train_steps,
+        batch_size=32,
+        fsdp_devices=1,
+        num_workers=4,
+        log_interval=50,
+        save_interval=1_000,
+        keep_period=2_000,
+        freeze_filter=nnx.Not(nnx_utils.PathRegex(".*lang_cond.*")),
+        ema_decay=None,
+        seed=seed,
+    )
+
+
 # Use `get_config` if you need to get a config by name in your code.
 _CONFIGS = [
     #
@@ -1232,6 +1319,72 @@ _CONFIGS = [
         keep_period=2_000,
         freeze_filter=nnx.Not(nnx_utils.PathRegex(".*lang_cond.*")),
         ema_decay=None,
+    ),
+    #
+    # 论文消融配置（2026-12-22 夜间批量）：refusal-only / λ_reg=5 / 多 seed。
+    #
+    # 1) refusal-only：直接从 9999 初始化 DIM（跳过 E 的 CIR 预热），
+    #    只训练 DIM + 合成拒绝（λ_reg=200, λ_refuse=1.0），6000 步。
+    _llbot_refuse_config(
+        "pi05_llbot_cf_refuse_only",
+        weight_loader=weight_loaders.CheckpointWeightLoader(
+            "/public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/checkpoints/"
+            "pi05_llbot_multitask_lora/llbot_multitask_lora_bag1029_1124/9999/params",
+            missing_regex=".*(lora|lang_cond).*",
+        ),
+        num_train_steps=6_000,
+        seed=42,
+    ),
+    # 2) λ_reg 消融：与 F（λ_reg=200）同设置，只把 λ_reg 降为 5。
+    _llbot_refuse_config(
+        "pi05_llbot_cf_refuse_reg5",
+        weight_loader=weight_loaders.CheckpointWeightLoader(
+            "/public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/checkpoints/"
+            "pi05_llbot_cf/llbot_cf_reg_bag_multi/2999/params"
+        ),
+        num_train_steps=6_000,
+        lambda_reg=5.0,
+        seed=42,
+    ),
+    # 3) 多 seed 复现：E 阶段复用 pi05_llbot_cf + CLI --seed；
+    #    F/G 阶段用下列配置（weight_loader 指向对应 seed 的上一阶段产物）。
+    _llbot_refuse_config(
+        "pi05_llbot_cf_refuse_seed123",
+        weight_loader=weight_loaders.CheckpointWeightLoader(
+            "/public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/checkpoints/"
+            "pi05_llbot_cf/llbot_cf_reg_bag_multi_seed123/2999/params"
+        ),
+        num_train_steps=6_000,
+        seed=123,
+    ),
+    _llbot_refuse_config(
+        "pi05_llbot_cf_refuse_para_seed123",
+        weight_loader=weight_loaders.CheckpointWeightLoader(
+            "/public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/checkpoints/"
+            "pi05_llbot_cf_refuse_seed123/llbot_cf_refuse_bag_multi_seed123/5999/params"
+        ),
+        num_train_steps=4_000,
+        seed=123,
+        paraphrases=_LLBOT_PARAPHRASES,
+    ),
+    _llbot_refuse_config(
+        "pi05_llbot_cf_refuse_seed456",
+        weight_loader=weight_loaders.CheckpointWeightLoader(
+            "/public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/checkpoints/"
+            "pi05_llbot_cf/llbot_cf_reg_bag_multi_seed456/2999/params"
+        ),
+        num_train_steps=6_000,
+        seed=456,
+    ),
+    _llbot_refuse_config(
+        "pi05_llbot_cf_refuse_para_seed456",
+        weight_loader=weight_loaders.CheckpointWeightLoader(
+            "/public/home/samdingbc005/projects/LL_project/Language-Blindness-LL/checkpoints/"
+            "pi05_llbot_cf_refuse_seed456/llbot_cf_refuse_bag_multi_seed456/5999/params"
+        ),
+        num_train_steps=4_000,
+        seed=456,
+        paraphrases=_LLBOT_PARAPHRASES,
     ),
     #
     # Language-blindness / instruction-anchor configs.

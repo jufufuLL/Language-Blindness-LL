@@ -901,10 +901,10 @@ tmux new-session -d -s cf_refuse \
   --policy.config=pi05_llbot_cf \
   --policy.dir=checkpoints/pi05_llbot_cf/llbot_cf_reg_bag_multi/2999
 
-# F：+ 合成拒绝
+# F：+ 合成拒绝（真机使用 4000 步；5999 离线略优但真机效果差）
 .venv/bin/python scripts/serve_policy.py --port 5927 policy:checkpoint \
   --policy.config=pi05_llbot_cf_refuse \
-  --policy.dir=checkpoints/pi05_llbot_cf_refuse/llbot_cf_refuse_bag_multi/5999
+  --policy.dir=checkpoints/pi05_llbot_cf_refuse/llbot_cf_refuse_bag_multi/4000
 
 # G：+ 改写增强（推荐部署）
 .venv/bin/python scripts/serve_policy.py --port 5927 policy:checkpoint \
@@ -981,6 +981,8 @@ model,scene,condition,paraphrase_id,prompt,trial,intent,result,notes
 
 注：`EFR = TSR − SR`（操作失败率，建议在附录/脚注报告）；`LGS_e2e = SR − FER` 可按需并列。只填 SR 不填 TSR 无法区分“语言失败”和“听懂了但抓不稳/放不好”，held-out 列尤其应优先保证 TSR。
 
+真机记录（2026-12-21）：F 组真机使用 `4000` 步 checkpoint（`5999` 真机效果不佳，离线复核待重跑）；G 组使用 `3999`。
+
 #### 统计
 
 - 每个比例报告 Wilson 95% CI；
@@ -1035,3 +1037,58 @@ C 组多任务 Anchor 训练完成（job 7442，`checkpoints/pi05_llbot_anchor_m
 - **F（+合成拒绝）**：`d_w_hold` 0.0765、`d_w_c` 0.7515、`Lrefuse` 0.0756 → 拒绝行为成立；但改写泛化一般（`correct_heldout` 0.0177、`wrong_heldout` 0.2673）。
 - **G（+改写增强）**：全部指标最优（`d_w_hold` 0.0575、`d_w_c` 0.7617、`Lrefuse` 0.0561、`correct_heldout` 0.0056），错误 held-out 改写 `d_hold` 从 0.2673 降到 0.2175。
 - 结论链：**A/B/C 失明 → D/E 有语言通道但无拒绝监督 → F 拒绝成立 → G 拒绝+改写鲁棒**，构成论文主表与消融的完整因果链。
+
+### 10.13 论文消融训练队列（2026-12-21 夜间，job 7442）
+
+为补齐消融实验，新增配置（[config.py](../src/openpi/training/config.py)）并在 job 7442 上用 tmux 队列顺序训练：
+
+| 实验 | 配置 | 初始化 | 关键设置 | 产物 |
+|---|---|---|---|---|
+| refusal-only | `pi05_llbot_cf_refuse_only` | 9999（`missing_regex=".*(lora\|lang_cond).*"`） | 只训 DIM + refusal，`λ_reg=200, λ_refuse=1`，6000 步 | `checkpoints/pi05_llbot_cf_refuse_only/llbot_cf_refuse_only_bag_multi/5999` |
+| λ_reg=5 | `pi05_llbot_cf_refuse_reg5` | E（`llbot_cf_reg_bag_multi/2999`） | 与 F 同设置，`λ_reg=5`，6000 步 | `checkpoints/pi05_llbot_cf_refuse_reg5/llbot_cf_refuse_reg5_bag_multi/5999` |
+| seed123 E | `pi05_llbot_cf` + `--seed=123` | 9999 | DIM + CIR + trust-region，3000 步 | `checkpoints/pi05_llbot_cf/llbot_cf_reg_bag_multi_seed123/2999` |
+| seed123 F | `pi05_llbot_cf_refuse_seed123` | seed123 E 2999 | refusal，`λ_reg=200`，6000 步 | `checkpoints/pi05_llbot_cf_refuse_seed123/llbot_cf_refuse_bag_multi_seed123/5999` |
+| seed123 G | `pi05_llbot_cf_refuse_para_seed123` | seed123 F 5999 | paraphrase 增强，4000 步 | `checkpoints/pi05_llbot_cf_refuse_para_seed123/llbot_cf_refuse_para_bag_multi_seed123/3999` |
+| seed456 E/F/G | 同上 `*_seed456` | 同上 | 同上 | 对应 `*_seed456` 目录 |
+
+- 队列脚本：[jobs/run_cf_ablations_7442.sh](../jobs/run_cf_ablations_7442.sh)（调用通用 step [jobs/train_cf_ablation_step.sh](../jobs/train_cf_ablation_step.sh)；单步失败不阻断后续）；
+- 启动方式：`tmux new-session -d -s cf_ablations "JOBID=7442 bash .../jobs/run_cf_ablations_7442.sh"`；
+- 日志：`logs/ablations_*.log`；进度：`tmux attach -t cf_ablations` 或 `tail -f $(ls -t logs/ablations_*.log | head -1)`；预计总耗时约 22 小时；
+- 验收（明天）：把新 checkpoint 加入 `scripts/eval_grounding_table.py --models ...` 重跑离线表：
+  - **refusal-only vs F**：若 refusal-only 也达到 `d_w_hold<0.1, d_w_c>0.6, d_c_vs_base<0.005`，说明 E/CIR 预热不必要；否则说明 E 阶段必要；
+  - **reg5 vs F**：若 `d_c_vs_base` 明显升高（正确行为漂移），说明强 trust-region（λ_reg=200）必要；
+  - **seed 123/456 vs seed 42**：报告 3 个 seed 的均值±标准差（`d_c_vs_base / d_w_hold / d_w_c / Lrefuse` 与改写指标）。
+
+#### 2026-12-22 离线验收结果
+
+训练进度：refusal-only、reg5、seed123 E/F/G、seed456 E 已完成；seed456 F 训到 step ~2190（已存 `2000` checkpoint）时按要求暂停，GPU 释放给真机测试；seed456 F 剩余（~2190→5999）与 seed456 G（4000 步）待真机测完后继续。
+
+离线统一表（batch 16，seed 0，同 RNG；`logs/offline_grounding_table_20261222.md`，主表 F 使用真机同款 **4000** 步；无改写指标的模型用 `-` 表示）：
+
+| model | d_c_vs_base | d_w_hold | d_w_c | Lrefuse | loss_c | correct_train | correct_heldout | wrong_train | wrong_heldout |
+|---|---|---|---|---|---|---|---|---|---|
+| A_9999 | 0.0000 | 0.7593 | 0.0109 | 1.4386 | 0.0257 | 0.0019 | 0.0040 | 0.7592 | 0.7591 |
+| B_igar | 0.0069 | 0.7598 | 0.0119 | 1.4362 | 0.0254 | 0.0027 | 0.0055 | 0.7597 | 0.7597 |
+| C_anchor_multi | 0.0176 | 0.7587 | 0.0121 | 1.4971 | 0.0225 | 0.0019 | 0.0041 | 0.7586 | 0.7586 |
+| D_dim_only | 0.0158 | 0.7570 | 0.0293 | 1.4904 | 0.0216 | 0.0035 | 0.0067 | 0.7570 | 0.7575 |
+| E_trust_region | 0.0029 | 0.7566 | 0.0310 | 1.5340 | 0.0247 | 0.0022 | 0.0041 | 0.7571 | 0.7577 |
+| F_refuse_4000 | 0.0040 | 0.0878 | 0.7513 | 0.0821 | 0.0255 | 0.0175 | 0.0246 | 0.1502 | 0.2639 |
+| F_refuse_5999 | 0.0032 | 0.0765 | 0.7515 | 0.0757 | 0.0254 | 0.0114 | 0.0177 | 0.1430 | 0.2673 |
+| G_para_3999 | 0.0022 | 0.0575 | 0.7617 | 0.0560 | 0.0256 | 0.0026 | 0.0056 | 0.0577 | 0.2175 |
+| refusal_only_5999 | 0.0034 | 0.0902 | 0.7293 | 0.0661 | 0.0255 | - | - | - | - |
+| reg5_5999 | 0.0148 | 0.0426 | 0.7602 | 0.0437 | 0.0261 | - | - | - | - |
+| seed123_E_2999 | 0.0033 | 0.7572 | 0.0316 | 1.5407 | 0.0248 | - | - | - | - |
+| seed123_F_5999 | 0.0042 | 0.0872 | 0.7464 | 0.0774 | 0.0256 | - | - | - | - |
+| seed123_G_3999 | 0.0022 | 0.0568 | 0.7593 | 0.0509 | 0.0255 | 0.0025 | 0.0054 | 0.0578 | 0.2142 |
+| seed456_E_2999 | 0.0032 | 0.7616 | 0.1018 | 1.9997 | 0.0247 | - | - | - | - |
+| seed456_F_2000 | 0.0083 | 0.2242 | 0.6717 | 0.1692 | 0.0265 | - | - | - | - |
+
+**结论：**
+
+- **F 4000 vs 5999**：4000 步离线略弱于 5999（`d_w_hold` 0.0878 vs 0.0765、`Lrefuse` 0.0821 vs 0.0757），但处于同一量级且 `d_c_vs_base=0.0040` 仍 <0.005；真机你反馈 4000 更稳，说明离线差异（约 0.01）不足以预测真机执行稳定性，主表按真机同款 4000 记录。
+- **refusal-only**：跳过 E 阶段（CIR+reg5）直接从 9999 训 DIM+refusal，得到 `d_c_vs_base=0.0034`、`d_w_hold=0.0902`、`d_w_c=0.7293`、`Lrefuse=0.0661`，与 F 几乎同量级 → **拒绝行为可以只靠 DIM + refusal 监督学出来，E/CIR 预热不是必需**（E 仅把 `d_w_c` 从 0.729 提到 0.751 左右，差别很小）。
+- **reg5**：`d_c_vs_base=0.0148`（正确行为漂移 ~1.5%，接近 D 的 0.0158，超过 0.5% 阈值），同时 `d_w_hold=0.0426`、`d_w_c=0.7602`、`Lrefuse=0.0437` → 弱 trust-region 下拒绝更强但把正确动作带偏，**λ_reg=200 是必要的**。
+- **seed 一致性**：seed123 的 E/F/G 与 seed42 几乎重合（G：`d_w_hold` 0.0568 vs 0.0575、`d_w_c` 0.7593 vs 0.7617、`Lrefuse` 0.0509 vs 0.0560；改写指标 0.0025/0.0054/0.0578/0.2142 vs 0.0026/0.0056/0.0577/0.2175）→ 方法对 seed 不敏感。
+- **seed456 进行中**：E 2999 的 `d_w_c=0.1018`、`Lrefuse=1.9997`（仍失明，CIR 更强）；F 2000 处于拒绝学习中（`d_w_hold=0.2242`、`d_w_c=0.6717`），待续训到 5999 再验收。
+
+注：`scripts/eval_grounding_table.py` 新增 `:core` 后缀（跳过 16 次改写采样，仅算原始指令指标）；本次因单进程连续加载 >11 个模型会累积 XLA 显存 OOM，拆成两批（11 + 5 个模型）跑完。
